@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_PASSWORD: owner_dev_pw
+      POSTGRES_DB: fieldpilot
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./infra/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+  redis:
+    image: redis:8
+    command: ["redis-server", "--maxmemory-policy", "noeviction", "--appendonly", "yes"]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes:
+      - redisdata:/data
+volumes:
+  pgdata:
+  redisdata:
