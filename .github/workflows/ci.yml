@@ -1,0 +1,30 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env: { POSTGRES_PASSWORD: owner_dev_pw, POSTGRES_DB: fieldpilot }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:8
+        ports: ['6379:6379']
+    env:
+      DATABASE_URL_OWNER: postgres://postgres:owner_dev_pw@localhost:5432/fieldpilot
+      DATABASE_URL: postgres://fieldpilot_app:app_dev_pw@localhost:5432/fieldpilot
+      REDIS_URL: redis://localhost:6379
+      AI_PROVIDER: mock
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: psql "$DATABASE_URL_OWNER" -v ON_ERROR_STOP=1 -f infra/init.sql
+      - run: pnpm --filter @fieldpilot/db migrate
+      - run: pnpm -r build
+      - run: pnpm -r test
