@@ -1,0 +1,90 @@
+import {
+  pgTable,
+  pgEnum,
+  uuid,
+  text,
+  integer,
+  timestamp,
+  unique,
+  primaryKey,
+  foreignKey,
+} from 'drizzle-orm/pg-core';
+
+export const role = pgEnum('role', ['owner', 'dispatcher', 'technician']);
+export const bookingStatus = pgEnum('booking_status', [
+  'draft',
+  'booked',
+  'assigned',
+  'en_route',
+  'in_progress',
+  'done',
+  'cancelled',
+]);
+
+export const businesses = pgTable('businesses', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull(),
+  timezone: text('timezone').notNull().default('Asia/Manila'),
+});
+
+export const users = pgTable('users', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  email: text('email').notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+});
+
+export const memberships = pgTable(
+  'memberships',
+  {
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    role: role('role').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.businessId, t.userId] })],
+);
+
+export const customers = pgTable(
+  'customers',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id),
+    name: text('name').notNull(),
+    phone: text('phone'),
+    address: text('address'),
+  },
+  (t) => [unique('customers_business_id_uq').on(t.businessId, t.id)],
+);
+
+export const bookings = pgTable(
+  'bookings',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id),
+    customerId: uuid('customer_id').notNull(),
+    technicianId: uuid('technician_id'),
+    status: bookingStatus('status').notNull().default('draft'),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    version: integer('version').notNull().default(1),
+  },
+  (t) => [
+    foreignKey({
+      name: 'bookings_customer_fk',
+      columns: [t.businessId, t.customerId],
+      foreignColumns: [customers.businessId, customers.id],
+    }),
+    foreignKey({
+      name: 'bookings_technician_fk',
+      columns: [t.businessId, t.technicianId],
+      foreignColumns: [memberships.businessId, memberships.userId],
+    }),
+  ],
+);
