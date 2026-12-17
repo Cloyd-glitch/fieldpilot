@@ -88,3 +88,26 @@ export const bookings = pgTable(
     }),
   ],
 );
+
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    tokenHash: text('token_hash').notNull().unique(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'sessions_membership_fk',
+      columns: [t.businessId, t.userId],
+      foreignColumns: [memberships.businessId, memberships.userId],
+    }),
+  ],
+);
