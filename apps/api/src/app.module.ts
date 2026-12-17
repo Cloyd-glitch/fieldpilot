@@ -1,9 +1,22 @@
 import { Module } from '@nestjs/common';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { AuthModule } from './auth/auth.module.js';
+import { BookingsModule } from './bookings/bookings.module.js';
+import { CustomersModule } from './customers/customers.module.js';
+import { DbModule } from './db/db.module.js';
+import { StaffModule } from './staff/staff.module.js';
 
 @Module({
-  imports: [],
+  imports: [
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+    DbModule,
+    AuthModule,
+    StaffModule,
+    CustomersModule,
+    BookingsModule,
+  ],
   controllers: [AppController],
   providers: [AppService],
 })

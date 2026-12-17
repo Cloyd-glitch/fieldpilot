@@ -208,6 +208,9 @@ importers:
       argon2:
         specifier: ^0.45.3
         version: 0.45.3
+      drizzle-orm:
+        specifier: ~0.45.4
+        version: 0.45.4(@types/pg@8.23.1)(pg@8.23.1)
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
