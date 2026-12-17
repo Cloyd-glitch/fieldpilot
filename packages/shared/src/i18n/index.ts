@@ -69,6 +69,59 @@ export function formatTime(isoOrDate: string | Date, timeZone = 'Asia/Manila'): 
   }).format(date);
 }
 
+/** Returns YYYY-MM-DD in the business's time zone for grouping / date inputs (R5). */
+export function formatDateKey(isoOrDate: string | Date, timeZone = 'Asia/Manila'): string {
+  const date = typeof isoOrDate === 'string' ? new Date(isoOrDate) : isoOrDate;
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+/** Converts a wall-clock YYYY-MM-DD + HH:mm in `timeZone` into a UTC ISO string (R5). */
+export function zonedWallTimeToIso(
+  dateYmd: string,
+  timeHm: string,
+  timeZone = 'Asia/Manila',
+): string {
+  const [y, m, d] = dateYmd.split('-').map(Number);
+  const [hh, mm] = timeHm.split(':').map(Number);
+  const wallAsUtc = Date.UTC(y, m - 1, d, hh, mm, 0, 0);
+
+  const tzOffsetAt = (utcMs: number) => {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(new Date(utcMs));
+    const num = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+    const localAsUtc = Date.UTC(
+      num('year'),
+      num('month') - 1,
+      num('day'),
+      num('hour'),
+      num('minute'),
+      num('second'),
+      0,
+    );
+    return localAsUtc - utcMs;
+  };
+
+  const firstOffset = tzOffsetAt(wallAsUtc);
+  const exactUtc = wallAsUtc - firstOffset;
+  const refinedOffset = tzOffsetAt(exactUtc);
+  return new Date(wallAsUtc - refinedOffset).toISOString();
+}
+
 /** Formats whole-number centavos into PHP currency using en-PH (R6). */
 export function formatCentavos(centavos: number): string {
   if (!Number.isInteger(centavos)) {

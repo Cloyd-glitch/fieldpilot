@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { en } from './en.js';
 import { fil } from './fil.js';
-import { formatCentavos, formatDateTime, formatTime, t } from './index.js';
+import {
+  formatCentavos,
+  formatDateKey,
+  formatDateTime,
+  formatTime,
+  t,
+  zonedWallTimeToIso,
+} from './index.js';
 
 describe('i18n dictionary integrity', () => {
   it('has no empty strings in en', () => {
@@ -46,6 +53,10 @@ describe('en-PH formatters', () => {
     const utc = '2026-12-16T02:30:00.000Z'; // 10:30 AM in Asia/Manila (+08:00)
     expect(formatTime(utc, 'Asia/Manila')).toMatch(/10:30\s*AM/);
     expect(formatDateTime(utc, 'Asia/Manila')).toMatch(/Dec\s+16,\s+2026.*10:30\s*AM/);
+    expect(formatDateKey(utc, 'Asia/Manila')).toBe('2026-12-16');
+    expect(zonedWallTimeToIso('2026-12-16', '10:30', 'Asia/Manila')).toBe(
+      '2026-12-16T02:30:00.000Z',
+    );
   });
 
   it('formats integer centavos in PHP using en-PH', () => {

@@ -1,0 +1,75 @@
+/* FieldPilot Design Tokens — synced with packages/shared/src/tokens.ts */
+:root {
+  /* Light mode surfaces & ink (Calm Control) */
+  --fp-canvas: #F6F8F9;
+  --fp-surface: #FFFFFF;
+  --fp-teal-tint: #E6F1F2;
+  --fp-ink: #1B2430;
+  --fp-ink-muted: #475569;
+  --fp-brand-teal: #0B5D66;
+  --fp-brand-teal-hover: #084850;
+  --fp-on-brand: #FFFFFF;
+  --fp-line: #C9D3D6;
+  --fp-line-control: #75868C;
+  --fp-ai-accent: #A21CAF;
+  --fp-ai-tint: #FAE8FF;
+  --fp-danger: #B91C1C;
+  --fp-danger-tint: #FEF2F2;
+  --fp-warning: #92400E;
+  --fp-warning-tint: #FEF3C7;
+  --fp-success: #166534;
+  --fp-success-tint: #F0FDF4;
+
+  /* Job stage tokens */
+  --fp-stage-draft: #475569;
+  --fp-stage-draft-bg: #F1F5F9;
+  --fp-stage-booked: #1D4ED8;
+  --fp-stage-booked-bg: #EFF6FF;
+  --fp-stage-assigned: #4338CA;
+  --fp-stage-assigned-bg: #EEF2FF;
+  --fp-stage-en-route: #92400E;
+  --fp-stage-en-route-bg: #FEF3C7;
+  --fp-stage-in-progress: #0E7490;
+  --fp-stage-in-progress-bg: #ECFEFF;
+  --fp-stage-done: #166534;
+  --fp-stage-done-bg: #F0FDF4;
+  --fp-stage-cancelled: #B91C1C;
+  --fp-stage-cancelled-bg: #FEF2F2;
+
+  /* Typography */
+  --fp-font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fp-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* 4-pt spacing scale */
+  --fp-space-0: 0px;
+  --fp-space-1: 4px;
+  --fp-space-2: 8px;
+  --fp-space-3: 12px;
+  --fp-space-4: 16px;
+  --fp-space-5: 20px;
+  --fp-space-6: 24px;
+  --fp-space-8: 32px;
+  --fp-space-10: 40px;
+  --fp-space-12: 48px;
+  --fp-space-16: 64px;
+
+  /* Radius & borders */
+  --fp-radius-sm: 8px;
+  --fp-radius-md: 12px;
+  --fp-radius-lg: 16px;
+  --fp-radius-full: 9999px;
+  --fp-border-width: 1px;
+
+  /* Motion */
+  --fp-motion-fast: 120ms;
+  --fp-motion-normal: 200ms;
+  --fp-motion-pulse: 2000ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fp-motion-fast: 0ms;
+    --fp-motion-normal: 0ms;
+    --fp-motion-pulse: 0ms;
+  }
+}
