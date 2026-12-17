@@ -8,7 +8,10 @@ export function TableContainer({
   caption?: string;
 }) {
   return (
-    <div className="overflow-x-auto rounded-[12px] border border-[var(--fp-line)] bg-[var(--fp-surface)]">
+    <div
+      tabIndex={0}
+      className="overflow-x-auto rounded-[12px] border border-[var(--fp-line)] bg-[var(--fp-surface)]"
+    >
       <table className="w-full border-collapse text-left text-sm">
         {caption && <caption className="sr-only">{caption}</caption>}
         {children}

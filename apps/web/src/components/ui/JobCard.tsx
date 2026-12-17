@@ -12,6 +12,7 @@ export interface JobCardProps {
   endsAt: string;
   timezone: string;
   status: BookingStatus;
+  headingLevel?: 'h2' | 'h3';
   actions?: ReactNode;
 }
 
@@ -23,17 +24,19 @@ export function JobCard({
   endsAt,
   timezone,
   status,
+  headingLevel = 'h3',
   actions,
 }: JobCardProps) {
   const timeRange = `${formatDateTime(startsAt, timezone)} – ${formatTime(endsAt, timezone)}`;
+  const Heading = headingLevel;
 
   return (
     <Card className="flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-base font-semibold text-[var(--fp-ink)]">
+          <Heading className="truncate text-base font-semibold text-[var(--fp-ink)]">
             {customerName}
-          </h3>
+          </Heading>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-[var(--fp-ink-muted)] tabular-nums">
             <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{timeRange}</span>

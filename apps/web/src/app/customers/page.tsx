@@ -117,16 +117,18 @@ export default function CustomersPage() {
           </p>
         </div>
 
-        <Button
-          variant="primary"
-          onClick={() => {
-            setFormError(null);
-            setDialogOpen(true);
-          }}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>{t('customers.action.new')}</span>
-        </Button>
+        {!loading && !error && customers.length > 0 && (
+          <Button
+            variant="primary"
+            onClick={() => {
+              setFormError(null);
+              setDialogOpen(true);
+            }}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>{t('customers.action.new')}</span>
+          </Button>
+        )}
       </div>
 
       {loading ? (

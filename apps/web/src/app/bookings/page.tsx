@@ -216,7 +216,7 @@ export default function BookingsPage() {
           </p>
         </div>
 
-        {canDispatch && (
+        {canDispatch && bookings.length > 0 && (
           <Link href="/bookings/new">
             <Button variant="primary">
               <Plus className="h-4 w-4" aria-hidden="true" />
@@ -262,7 +262,7 @@ export default function BookingsPage() {
                     {t('bookings.board.title')}
                   </h2>
                 </div>
-                <div className="overflow-x-auto">
+                <div tabIndex={0} className="overflow-x-auto">
                   <table className="w-full border-collapse text-left text-sm">
                     <thead>
                       <TableHeaderRow>
@@ -350,6 +350,7 @@ export default function BookingsPage() {
                   endsAt={booking.endsAt}
                   timezone={timezone}
                   status={booking.status}
+                  headingLevel="h2"
                   actions={renderBookingActions(booking)}
                 />
               );

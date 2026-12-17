@@ -58,7 +58,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--fp-canvas)] px-4 py-8">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-[var(--fp-canvas)] px-4 py-8">
       <div className="w-full max-w-md">
         <div className="mb-6 flex justify-center">
           <FieldPilotLogo />
@@ -136,6 +136,6 @@ export default function LoginPage() {
           </div>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }
