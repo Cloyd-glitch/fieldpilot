@@ -1,0 +1,83 @@
+export type PluralForm = {
+  zero?: string;
+  one: string;
+  other: string;
+};
+
+export const en = {
+  'app.name': 'FieldPilot',
+  'app.tagline': 'Chat-to-booking for aircon teams',
+  'nav.bookings': 'Bookings',
+  'nav.newBooking': 'New booking',
+  'nav.customers': 'Customers',
+  'nav.styleguide': 'Styleguide',
+  'nav.signOut': 'Sign out',
+  'auth.login.title': 'Sign in to FieldPilot',
+  'auth.login.subtitle': 'Manage your aircon bookings, technicians, and customers.',
+  'auth.signup.title': 'Create your workshop account',
+  'auth.email.label': 'Email',
+  'auth.email.placeholder': 'dispatcher@coolair.example',
+  'auth.password.label': 'Password',
+  'auth.password.placeholder': 'Enter your password',
+  'auth.businessName.label': 'Business name',
+  'auth.submit.login': 'Sign in',
+  'auth.submit.signup': 'Create account',
+  'auth.switch.toSignup': 'Need an account? Sign up',
+  'auth.switch.toLogin': 'Already have an account? Sign in',
+  'auth.error.invalid': 'Incorrect email or password. Please check and try again.',
+  'auth.error.throttled': 'Too many sign-in attempts. Please wait a moment and try again.',
+  'bookings.title': 'Schedule & Bookings',
+  'bookings.count': {
+    zero: 'No bookings',
+    one: '{count} booking',
+    other: '{count} bookings',
+  } satisfies PluralForm,
+  'bookings.new.title': 'Book an aircon job',
+  'bookings.field.customer': 'Customer',
+  'bookings.field.technician': 'Technician (optional)',
+  'bookings.field.unassigned': 'Unassigned',
+  'bookings.field.startsAt': 'Start time',
+  'bookings.field.endsAt': 'End time',
+  'bookings.action.save': 'Save booking',
+  'bookings.action.saving': 'Saving…',
+  'bookings.empty.title': 'No bookings scheduled yet',
+  'bookings.empty.body': 'Create your first aircon cleaning or repair job to see it on the schedule.',
+  'bookings.empty.cta': 'Book a job',
+  'bookings.error.load': 'Could not load bookings. Please check your connection and try again.',
+  'bookings.error.overlap': 'This technician already has an overlapping booking at that time.',
+  'bookings.error.timeOrder': 'End time must be after start time.',
+  'customers.title': 'Customers',
+  'customers.count': {
+    zero: 'No customers',
+    one: '{count} customer',
+    other: '{count} customers',
+  } satisfies PluralForm,
+  'customers.field.name': 'Full name',
+  'customers.field.phone': 'Phone number',
+  'customers.field.address': 'Service address',
+  'customers.action.add': 'Add customer',
+  'customers.empty.title': 'No customers yet',
+  'customers.empty.body': 'Add a customer so you can schedule aircon cleanings and repairs.',
+  'customers.error.load': 'Could not load customers. Please try again.',
+  'status.draft': 'AI draft',
+  'status.booked': 'Booked',
+  'status.assigned': 'Assigned',
+  'status.en_route': 'En route',
+  'status.in_progress': 'In progress',
+  'status.done': 'Done',
+  'status.cancelled': 'Cancelled',
+  'common.retry': 'Retry',
+  'common.cancel': 'Cancel',
+  'common.confirm': 'Confirm',
+  'common.loading': 'Loading…',
+  'common.offline': 'No signal. Your changes are saved and will send when you are back online.',
+  'common.timezoneNote': 'Times shown in {timezone}',
+  'units.count': {
+    one: '{count} unit',
+    other: '{count} units',
+  } satisfies PluralForm,
+} as const;
+
+export type TranslationKey = keyof typeof en;
+export type DictionaryValue = string | PluralForm;
+export type PartialDictionary = Partial<Record<TranslationKey, DictionaryValue>>;

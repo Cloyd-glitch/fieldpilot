@@ -1,0 +1,89 @@
+import { z } from 'zod';
+
+export const RoleSchema = z.enum(['owner', 'dispatcher', 'technician']);
+export type Role = z.infer<typeof RoleSchema>;
+
+export const BookingStatusSchema = z.enum([
+  'draft',
+  'booked',
+  'assigned',
+  'en_route',
+  'in_progress',
+  'done',
+  'cancelled',
+]);
+export type BookingStatus = z.infer<typeof BookingStatusSchema>;
+
+export const SignupInput = z.object({
+  businessName: z.string().trim().min(1).max(120),
+  timezone: z.string().trim().min(1).max(80).default('Asia/Manila'),
+  email: z.email().max(254),
+  password: z.string().min(8).max(128),
+});
+export type SignupInput = z.infer<typeof SignupInput>;
+
+export const LoginInput = z.object({
+  email: z.email().max(254),
+  password: z.string().min(1).max(128),
+  businessId: z.uuid().optional(),
+});
+export type LoginInput = z.infer<typeof LoginInput>;
+
+export const CreateStaffInput = z.object({
+  email: z.email().max(254),
+  password: z.string().min(8).max(128),
+  role: z.enum(['dispatcher', 'technician']),
+});
+export type CreateStaffInput = z.infer<typeof CreateStaffInput>;
+
+export const CreateCustomer = z.object({
+  name: z.string().trim().min(1).max(160),
+  phone: z.string().trim().min(1).max(40).optional(),
+  address: z.string().trim().min(1).max(300).optional(),
+});
+export type CreateCustomer = z.infer<typeof CreateCustomer>;
+
+export const CreateBooking = z
+  .object({
+    customerId: z.uuid(),
+    technicianId: z.uuid().optional(),
+    startsAt: z.iso.datetime({ offset: true }),
+    endsAt: z.iso.datetime({ offset: true }),
+  })
+  .refine((v) => Date.parse(v.endsAt) > Date.parse(v.startsAt), {
+    message: 'endsAt must be after startsAt',
+    path: ['endsAt'],
+  });
+export type CreateBooking = z.infer<typeof CreateBooking>;
+
+export const UpdateBooking = z
+  .object({
+    technicianId: z.uuid().nullable().optional(),
+    startsAt: z.iso.datetime({ offset: true }).optional(),
+    endsAt: z.iso.datetime({ offset: true }).optional(),
+  })
+  .refine(
+    (v) => {
+      if (v.startsAt !== undefined && v.endsAt !== undefined) {
+        return Date.parse(v.endsAt) > Date.parse(v.startsAt);
+      }
+      return true;
+    },
+    { message: 'endsAt must be after startsAt', path: ['endsAt'] },
+  );
+export type UpdateBooking = z.infer<typeof UpdateBooking>;
+
+export const UpdateBookingStatus = z.object({
+  status: BookingStatusSchema,
+});
+export type UpdateBookingStatus = z.infer<typeof UpdateBookingStatus>;
+
+export const BookingDraft = z.object({
+  intent: z.enum(['new_booking', 'reschedule', 'cancel', 'question', 'other']),
+  serviceType: z.enum(['cleaning', 'repair', 'installation']).nullable(),
+  units: z.number().int().min(1).max(20).nullable(),
+  preferredStart: z.iso.datetime({ offset: true }).nullable(),
+  address: z.string().max(300).nullable(),
+  missing: z.array(z.enum(['service', 'units', 'time', 'address'])),
+});
+export type BookingDraft = z.infer<typeof BookingDraft>;
