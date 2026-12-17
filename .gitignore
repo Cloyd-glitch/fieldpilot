@@ -5,4 +5,5 @@ dist
 .expo
 uploads
 *.log
+*.tsbuildinfo
 .DS_Store
