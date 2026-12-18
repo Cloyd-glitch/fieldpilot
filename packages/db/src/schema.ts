@@ -20,6 +20,7 @@ export const bookingStatus = pgEnum('booking_status', [
   'done',
   'cancelled',
 ]);
+export const attachmentKind = pgEnum('attachment_kind', ['photo', 'signature']);
 
 export const businesses = pgTable('businesses', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -76,6 +77,7 @@ export const bookings = pgTable(
     version: integer('version').notNull().default(1),
   },
   (t) => [
+    unique('bookings_business_id_uq').on(t.businessId, t.id),
     foreignKey({
       name: 'bookings_customer_fk',
       columns: [t.businessId, t.customerId],
@@ -83,6 +85,48 @@ export const bookings = pgTable(
     }),
     foreignKey({
       name: 'bookings_technician_fk',
+      columns: [t.businessId, t.technicianId],
+      foreignColumns: [memberships.businessId, memberships.userId],
+    }),
+  ],
+);
+
+export const processedMutations = pgTable(
+  'processed_mutations',
+  {
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id),
+    mutationId: uuid('mutation_id').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.businessId, t.mutationId] })],
+);
+
+export const bookingAttachments = pgTable(
+  'booking_attachments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id),
+    bookingId: uuid('booking_id').notNull(),
+    technicianId: uuid('technician_id').notNull(),
+    mutationId: uuid('mutation_id').notNull(),
+    kind: attachmentKind('kind').notNull(),
+    fileName: text('file_name').notNull(),
+    mimeType: text('mime_type').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('booking_attachments_business_mutation_uq').on(t.businessId, t.mutationId),
+    foreignKey({
+      name: 'booking_attachments_booking_fk',
+      columns: [t.businessId, t.bookingId],
+      foreignColumns: [bookings.businessId, bookings.id],
+    }),
+    foreignKey({
+      name: 'booking_attachments_technician_fk',
       columns: [t.businessId, t.technicianId],
       foreignColumns: [memberships.businessId, memberships.userId],
     }),
