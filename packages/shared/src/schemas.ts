@@ -75,8 +75,23 @@ export type UpdateBooking = z.infer<typeof UpdateBooking>;
 
 export const UpdateBookingStatus = z.object({
   status: BookingStatusSchema,
+  mutationId: z.uuid().optional(),
+  baseVersion: z.number().int().min(1).optional(),
 });
 export type UpdateBookingStatus = z.infer<typeof UpdateBookingStatus>;
+
+export const SignatureStrokePoint = z.object({
+  x: z.number().min(0).max(4000),
+  y: z.number().min(0).max(4000),
+});
+
+export const UploadSignatureInput = z.object({
+  mutationId: z.uuid(),
+  width: z.number().positive().max(4000),
+  height: z.number().positive().max(4000),
+  strokes: z.array(z.array(SignatureStrokePoint).min(1).max(2000)).min(1).max(200),
+});
+export type UploadSignatureInput = z.infer<typeof UploadSignatureInput>;
 
 export const BookingDraft = z.object({
   intent: z.enum(['new_booking', 'reschedule', 'cancel', 'question', 'other']),

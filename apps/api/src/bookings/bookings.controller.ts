@@ -1,11 +1,29 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, UseGuards } from '@nestjs/common';
-import { CreateBooking, UpdateBooking, UpdateBookingStatus } from '@fieldpilot/shared';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import {
+  CreateBooking,
+  UpdateBooking,
+  UpdateBookingStatus,
+  UploadSignatureInput,
+} from '@fieldpilot/shared';
 import type { z } from 'zod';
 import { CurrentSession, Roles } from '../auth/auth.decorators.js';
 import { RolesGuard } from '../auth/roles.guard.js';
 import { SessionGuard } from '../auth/session.guard.js';
 import type { SessionContext } from '../auth/session.types.js';
 import { BookingsService } from './bookings.service.js';
+import { MAX_PHOTO_BYTES } from './uploads.util.js';
 
 @Controller('bookings')
 @UseGuards(SessionGuard, RolesGuard)
@@ -63,6 +81,49 @@ export class BookingsController {
       session.role,
       id,
       body.status,
+      body.mutationId,
+      body.baseVersion,
+    );
+  }
+
+  @Post(':id/photos')
+  @HttpCode(200)
+  @Roles('owner', 'dispatcher', 'technician')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: MAX_PHOTO_BYTES + 1 },
+    }),
+  )
+  uploadPhoto(
+    @CurrentSession() session: SessionContext,
+    @Param('id') id: string,
+    @Body('mutationId') mutationId: string,
+    @UploadedFile() file: { buffer?: Buffer } | undefined,
+  ) {
+    return this.bookingsService.uploadPhoto(
+      session.businessId,
+      session.userId,
+      session.role,
+      id,
+      mutationId,
+      file?.buffer,
+    );
+  }
+
+  @Post(':id/signatures')
+  @HttpCode(200)
+  @Roles('owner', 'dispatcher', 'technician')
+  uploadSignature(
+    @CurrentSession() session: SessionContext,
+    @Param('id') id: string,
+    @Body({ schema: UploadSignatureInput }) body: z.infer<typeof UploadSignatureInput>,
+  ) {
+    return this.bookingsService.uploadSignature(
+      session.businessId,
+      session.userId,
+      session.role,
+      id,
+      body,
     );
   }
 }
