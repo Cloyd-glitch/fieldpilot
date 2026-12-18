@@ -15,8 +15,11 @@ describe('design token WCAG contrast', () => {
     expect(contrastRatio(colors.light.aiAccent, colors.light.aiTint)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('light UI control border meets >= 3:1 on surface, canvas, and tealTint', () => {
-    for (const bg of [colors.light.surface, colors.light.canvas, colors.light.tealTint]) {
+  it('light UI borders meet >= 3:1 on surface, canvas, and tints', () => {
+    const surfaces = [colors.light.surface, colors.light.canvas, colors.light.tealTint,
+      colors.light.aiTint, colors.light.dangerTint, colors.light.warningTint, colors.light.successTint];
+    for (const bg of surfaces) {
+      expect(contrastRatio(colors.light.line, bg)).toBeGreaterThanOrEqual(3);
       expect(contrastRatio(colors.light.lineControl, bg)).toBeGreaterThanOrEqual(3);
     }
   });
@@ -36,6 +39,7 @@ describe('design token WCAG contrast', () => {
       expect(contrastRatio(colors.dark.ink, bg)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(colors.dark.inkMuted, bg)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(colors.dark.brandTeal, bg)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(colors.dark.line, bg)).toBeGreaterThanOrEqual(3);
       expect(contrastRatio(colors.dark.lineControl, bg)).toBeGreaterThanOrEqual(3);
     }
     expect(contrastRatio(colors.dark.onBrand, colors.dark.brandTeal)).toBeGreaterThanOrEqual(4.5);
