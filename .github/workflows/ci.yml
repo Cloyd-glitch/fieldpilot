@@ -28,3 +28,6 @@ jobs:
       - run: pnpm --filter @fieldpilot/db migrate
       - run: pnpm -r build
       - run: pnpm -r test
+      - run: pnpm --filter web tokens:check
+      - run: pnpm --filter web exec playwright install --with-deps chromium
+      - run: pnpm --filter web test:e2e

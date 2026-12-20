@@ -31,6 +31,7 @@ test.describe('Phase 3 Web App & Calm Control UI', () => {
     page,
   }) => {
     await page.goto('/styleguide');
+    await expect(page).toHaveTitle('Design system — FieldPilot');
     await expect(
       page.getByRole('heading', { name: 'FieldPilot Design System' }),
     ).toBeVisible();
@@ -55,6 +56,7 @@ test.describe('Phase 3 Web App & Calm Control UI', () => {
 
     // Create workspace via /login signup toggle, sign out, then log back in
     await page.goto('/login');
+    await expect(page).toHaveTitle('Sign in — FieldPilot');
     await expectNoA11yViolations(page, '/login');
 
     await page.getByRole('button', { name: 'Need an account? Sign up' }).click();
@@ -79,6 +81,7 @@ test.describe('Phase 3 Web App & Calm Control UI', () => {
     // Add a customer on /customers
     await page.getByRole('link', { name: 'Customers' }).click();
     await expect(page).toHaveURL(/\/customers$/);
+    await expect(page).toHaveTitle('Customers — FieldPilot');
     await expect(page.getByText('No customers yet')).toBeVisible();
     await expectNoA11yViolations(page, '/customers (empty)');
 
@@ -98,6 +101,7 @@ test.describe('Phase 3 Web App & Calm Control UI', () => {
     // Book a job on /bookings/new
     await page.getByRole('link', { name: 'New booking' }).click();
     await expect(page).toHaveURL(/\/bookings\/new$/);
+    await expect(page).toHaveTitle('New booking — FieldPilot');
     await expectNoA11yViolations(page, '/bookings/new');
 
     await page.getByLabel('Customer').selectOption({ label: customerName });
@@ -113,6 +117,44 @@ test.describe('Phase 3 Web App & Calm Control UI', () => {
     // Reload and verify the job persists
     await page.reload();
     await expect(page.getByRole('table', { name: 'Schedule & Bookings' }).getByText(customerName)).toBeVisible();
+  });
+
+  test('dialog keeps keyboard focus while its fields update', async ({ page }) => {
+    await signupViaApi(page, 'dialog-focus');
+    await page.goto('/customers');
+    await page.getByRole('button', { name: 'Add customer' }).click();
+    const dialog = page.getByRole('dialog');
+    const name = dialog.getByLabel('Full name');
+    await name.focus();
+    await name.pressSequentially('Lina Cruz');
+    await expect(name).toBeFocused();
+    await expect(name).toHaveValue('Lina Cruz');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Add customer' })).toBeFocused();
+  });
+
+  test('schedule board separates dates and shows hourly columns', async ({ page }) => {
+    await signupViaApi(page, 'board');
+    const headers = { Origin: 'http://localhost:3000' };
+    for (const [name, date] of [['First customer', '2027-04-17'], ['Second customer', '2027-04-18']]) {
+      const customer = await page.request.post('/api/customers', { headers, data: { name } });
+      expect(customer.ok()).toBe(true);
+      const { id } = await customer.json();
+      const booking = await page.request.post('/api/bookings', {
+        headers,
+        data: { customerId: id, startsAt: `${date}T09:00:00+08:00`, endsAt: `${date}T10:00:00+08:00` },
+      });
+      expect(booking.ok()).toBe(true);
+    }
+    await page.goto('/bookings');
+    const board = page.getByRole('region', { name: 'Technician schedule' });
+    await expect(board.getByText('First customer')).toBeVisible();
+    await expect(board.getByText('Second customer')).toHaveCount(0);
+    await expect(board.getByRole('columnheader', { name: /9:00\s*AM/ })).toBeVisible();
+    await page.getByLabel('Board date').fill('2027-04-18');
+    await expect(board.getByText('Second customer')).toBeVisible();
+    await expect(board.getByText('First customer')).toHaveCount(0);
   });
 
   test('P3-2: shows job times in business time zone even when viewer TZ differs', async ({
@@ -161,9 +203,10 @@ test.describe('Phase 3 Web App & Calm Control UI', () => {
     await expect(page.getByText('No bookings scheduled yet')).toBeVisible();
 
     // Simulate API unreachable / stopped on reload
-    let blockApi = true;
+    let blockApi: 'server' | 'network' | null = 'server';
     await page.route('**/api/**', (route) => {
-      if (blockApi) {
+      if (blockApi === 'network') return route.abort('failed');
+      if (blockApi === 'server') {
         return route.fulfill({
           status: 500,
           contentType: 'text/plain',
@@ -183,8 +226,13 @@ test.describe('Phase 3 Web App & Calm Control UI', () => {
     const retryBtn = page.getByRole('button', { name: 'Retry' });
     await expect(retryBtn).toBeVisible();
 
+    // Check a connection failure as well as a server error.
+    blockApi = 'network';
+    await retryBtn.click();
+    await expect(alert).toBeVisible();
+
     // Restore API and click Retry
-    blockApi = false;
+    blockApi = null;
     await retryBtn.click();
     await expect(page.getByText('No bookings scheduled yet')).toBeVisible();
   });
@@ -267,7 +315,10 @@ test.describe('Phase 3 Web App & Calm Control UI', () => {
 
     // Navigate via keyboard to Cancel job -> Enter -> Dialog -> Escape closes cleanly
     const cancelBtn = page.getByRole('button', { name: 'Cancel job' });
-    await cancelBtn.focus();
+    for (let i = 0; i < 40; i++) {
+      if (await cancelBtn.evaluate((element) => element === document.activeElement)) break;
+      await page.keyboard.press('Tab');
+    }
     await expect(cancelBtn).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('dialog')).toBeVisible();
