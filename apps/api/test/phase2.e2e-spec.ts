@@ -42,6 +42,7 @@ describe('Phase 2 API security, auth, roles, and bookings (e2e)', () => {
 
     const signupA = await request(app.getHttpServer())
       .post('/auth/signup')
+      .set('X-FieldPilot-Client', 'mobile')
       .send({
         businessName: `CoolAir A ${suffix}`,
         timezone: 'Asia/Manila',
@@ -59,6 +60,7 @@ describe('Phase 2 API security, auth, roles, and bookings (e2e)', () => {
 
     const signupB = await request(app.getHttpServer())
       .post('/auth/signup')
+      .set('X-FieldPilot-Client', 'mobile')
       .send({
         businessName: `CoolAir B ${suffix}`,
         timezone: 'Asia/Manila',
@@ -83,6 +85,7 @@ describe('Phase 2 API security, auth, roles, and bookings (e2e)', () => {
 
     const techLogin = await request(app.getHttpServer())
       .post('/auth/login')
+      .set('X-FieldPilot-Client', 'mobile')
       .send({ email: techAEmail, password })
       .expect(200);
     techAToken = techLogin.body.token;
@@ -278,6 +281,7 @@ describe('Phase 2 API security, auth, roles, and bookings (e2e)', () => {
   it('P2-9: rejects token after logout or expiry with 401', async () => {
     const loginRes = await request(app.getHttpServer())
       .post('/auth/login')
+      .set('X-FieldPilot-Client', 'mobile')
       .send({ email: ownerAEmail, password })
       .expect(200);
     const freshToken = loginRes.body.token as string;
@@ -299,6 +303,7 @@ describe('Phase 2 API security, auth, roles, and bookings (e2e)', () => {
 
     const loginForExpiry = await request(app.getHttpServer())
       .post('/auth/login')
+      .set('X-FieldPilot-Client', 'mobile')
       .send({ email: ownerBEmail, password })
       .expect(200);
     const expiringToken = loginForExpiry.body.token as string;
@@ -315,11 +320,31 @@ describe('Phase 2 API security, auth, roles, and bookings (e2e)', () => {
       .expect(401);
   });
 
+  it('keeps web session tokens out of signup and login response bodies', async () => {
+    const email = `web-${suffix}@example.test`;
+    const signup = await request(app.getHttpServer())
+      .post('/auth/signup')
+      .send({ businessName: 'Web test', timezone: 'Asia/Manila', email, password })
+      .expect(201);
+    expect(signup.body).not.toHaveProperty('token');
+    expect(String(signup.headers['set-cookie'])).toContain('HttpOnly');
+    expect(signup.headers['cache-control']).toBe('no-store');
+
+    const login = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email, password })
+      .expect(200);
+    expect(login.body).not.toHaveProperty('token');
+    expect(String(login.headers['set-cookie'])).toContain('HttpOnly');
+    expect(login.headers['cache-control']).toBe('no-store');
+  });
+
   it('P2-7: throttles repeated wrong-password login attempts with 429', async () => {
     const statuses: number[] = [];
     for (let i = 0; i < 7; i++) {
       const res = await request(app.getHttpServer())
         .post('/auth/login')
+        .set('X-FieldPilot-Client', 'mobile')
         .send({ email: ownerAEmail, password: 'WrongPassword123!' });
       statuses.push(res.status);
     }

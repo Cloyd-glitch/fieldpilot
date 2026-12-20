@@ -38,6 +38,7 @@ describe('Phase 4 API offline replay, photos, signatures, and tech isolation (e2
 
     const signupA = await request(app.getHttpServer())
       .post('/auth/signup')
+      .set('X-FieldPilot-Client', 'mobile')
       .send({
         businessName: `CoolAir P4 A ${suffix}`,
         timezone: 'Asia/Manila',
@@ -49,6 +50,7 @@ describe('Phase 4 API offline replay, photos, signatures, and tech isolation (e2
 
     const signupB = await request(app.getHttpServer())
       .post('/auth/signup')
+      .set('X-FieldPilot-Client', 'mobile')
       .send({
         businessName: `CoolAir P4 B ${suffix}`,
         timezone: 'Asia/Manila',
@@ -75,6 +77,7 @@ describe('Phase 4 API offline replay, photos, signatures, and tech isolation (e2
     techAToken = (
       await request(app.getHttpServer())
         .post('/auth/login')
+        .set('X-FieldPilot-Client', 'mobile')
         .send({ email: `p4-tech-a-${suffix}@example.test`, password })
         .expect(200)
     ).body.token;
@@ -82,6 +85,7 @@ describe('Phase 4 API offline replay, photos, signatures, and tech isolation (e2
     techBToken = (
       await request(app.getHttpServer())
         .post('/auth/login')
+        .set('X-FieldPilot-Client', 'mobile')
         .send({ email: `p4-tech-b-${suffix}@example.test`, password })
         .expect(200)
     ).body.token;
