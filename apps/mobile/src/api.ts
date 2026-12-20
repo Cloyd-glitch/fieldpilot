@@ -132,6 +132,7 @@ export const mobileApi = {
   login: (email: string, password: string) =>
     requestJson<MobileSession>('/auth/login', {
       method: 'POST',
+      headers: { 'X-FieldPilot-Client': 'mobile' },
       body: JSON.stringify({ email, password }),
     }),
 

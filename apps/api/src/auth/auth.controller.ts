@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   Post,
   Res,
@@ -18,6 +19,7 @@ import { SessionGuard } from './session.guard.js';
 import type { SessionContext } from './session.types.js';
 
 function setSessionCookie(res: Response, token: string): void {
+  res.setHeader('Cache-Control', 'no-store');
   res.cookie(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
@@ -27,6 +29,12 @@ function setSessionCookie(res: Response, token: string): void {
   });
 }
 
+function sessionResponse<T extends { token: string }>(result: T, client?: string) {
+  if (client === 'mobile') return result;
+  const { token: _token, ...session } = result;
+  return session;
+}
+
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
@@ -34,11 +42,12 @@ export class AuthController {
   @Post('signup')
   async signup(
     @Body({ schema: SignupInput }) body: z.infer<typeof SignupInput>,
+    @Headers('x-fieldpilot-client') client: string | undefined,
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.signup(body);
     setSessionCookie(res, result.token);
-    return result;
+    return sessionResponse(result, client);
   }
 
   @Post('login')
@@ -47,11 +56,12 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   async login(
     @Body({ schema: LoginInput }) body: z.infer<typeof LoginInput>,
+    @Headers('x-fieldpilot-client') client: string | undefined,
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.login(body);
     setSessionCookie(res, result.token);
-    return result;
+    return sessionResponse(result, client);
   }
 
   @Post('logout')
