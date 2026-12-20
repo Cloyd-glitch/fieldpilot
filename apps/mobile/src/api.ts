@@ -129,11 +129,11 @@ async function requestJson<T>(
 }
 
 export const mobileApi = {
-  login: (email: string, password: string) =>
+  login: (email: string, password: string, businessId?: string) =>
     requestJson<MobileSession>('/auth/login', {
       method: 'POST',
       headers: { 'X-FieldPilot-Client': 'mobile' },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, businessId }),
     }),
 
   me: (token: string) =>

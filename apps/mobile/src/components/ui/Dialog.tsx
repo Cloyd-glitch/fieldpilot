@@ -15,10 +15,10 @@ export function Dialog({
   onClose: () => void;
   children: ReactNode;
 }) {
-  const { palette, radius, spacing, typography, borders } = useTheme();
+  const { palette, radius, spacing, typography, borders, reduceMotion } = useTheme();
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={reduceMotion ? 'none' : 'fade'} onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View
           accessibilityViewIsModal

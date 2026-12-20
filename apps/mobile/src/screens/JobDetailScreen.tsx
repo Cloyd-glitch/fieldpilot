@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { ArrowLeft, Camera, CheckCircle2, Image as ImageIcon } from 'lucide-react-native';
+import { AlertTriangle, ArrowLeft, Camera, CheckCircle2, Clock, Image as ImageIcon } from 'lucide-react-native';
 import type { BookingStatus } from '@fieldpilot/shared';
 import { formatDateTime, formatTime, t } from '@fieldpilot/shared/i18n';
 import { getApiBaseUrl, type MobileSession, type RemoteAttachment } from '../api';
@@ -71,13 +71,18 @@ export function JobDetailScreen({
 
   async function pickPhoto(fromCamera: boolean) {
     if (busy || !job) return;
-    if (fromCamera) {
-      const perm = await ImagePicker.requestCameraPermissionsAsync();
+    try {
+      const perm = fromCamera
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!perm.granted) return;
-      const res = await ImagePicker.launchCameraAsync({
+      const options: ImagePicker.ImagePickerOptions = {
         mediaTypes: ['images'],
         quality: 0.75,
-      });
+      };
+      const res = fromCamera
+        ? await ImagePicker.launchCameraAsync(options)
+        : await ImagePicker.launchImageLibraryAsync(options);
       if (!res.canceled && res.assets[0]) {
         setBusy(true);
         try {
@@ -87,22 +92,8 @@ export function JobDetailScreen({
           setBusy(false);
         }
       }
-    } else {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) return;
-      const res = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        quality: 0.75,
-      });
-      if (!res.canceled && res.assets[0]) {
-        setBusy(true);
-        try {
-          await onAddPhoto(res.assets[0].uri, res.assets[0].mimeType ?? 'image/jpeg');
-          showToast(t('mobile.detail.photoWaiting'));
-        } finally {
-          setBusy(false);
-        }
-      }
+    } catch {
+      showToast(t('mobile.detail.photoSaveError'), 'danger');
     }
   }
 
@@ -132,6 +123,7 @@ export function JobDetailScreen({
   const hasSignature =
     localSignatures.length > 0 || remoteAttachments.some((a) => a.kind === 'signature');
   const waitingSignature = localSignatures.some((s) => s.syncState === 'waiting');
+  const conflictSignature = localSignatures.some((s) => s.syncState === 'conflict');
 
   const timeRange = `${formatDateTime(job.startsAt, session.business.timezone)} – ${formatTime(
     job.endsAt,
@@ -248,15 +240,22 @@ export function JobDetailScreen({
                       style={[styles.thumb, { borderRadius: radius.sm }]}
                     />
                   ) : null}
+                  {att.syncState === 'conflict' ? (
+                    <AlertTriangle size={16} color={palette.danger} />
+                  ) : att.syncState === 'waiting' ? (
+                    <Clock size={16} color={palette.warning} />
+                  ) : (
+                    <CheckCircle2 size={16} color={palette.success} />
+                  )}
                   <Text
                     style={{
                       flex: 1,
-                      color: att.syncState === 'waiting' ? palette.warning : palette.success,
+                      color: att.syncState === 'conflict' ? palette.danger : att.syncState === 'waiting' ? palette.warning : palette.success,
                       fontSize: typography.size.sm,
                       fontWeight: '600',
                     }}
                   >
-                    {att.syncState === 'waiting'
+                    {att.syncState === 'conflict' ? t('mobile.detail.attachmentConflict') : att.syncState === 'waiting'
                       ? t('mobile.detail.photoWaiting')
                       : t('mobile.detail.photoSynced')}
                   </Text>
@@ -334,18 +333,18 @@ export function JobDetailScreen({
 
           {hasSignature ? (
             <View style={styles.sigDoneRow}>
-              <CheckCircle2
+              {conflictSignature ? <AlertTriangle size={20} color={palette.danger} /> : <CheckCircle2
                 size={20}
                 color={waitingSignature ? palette.warning : palette.success}
-              />
+              />}
               <Text
                 style={{
-                  color: waitingSignature ? palette.warning : palette.success,
+                  color: conflictSignature ? palette.danger : waitingSignature ? palette.warning : palette.success,
                   fontSize: typography.size.sm,
                   fontWeight: '700',
                 }}
               >
-                {waitingSignature
+                {conflictSignature ? t('mobile.detail.attachmentConflict') : waitingSignature
                   ? t('mobile.detail.signatureWaiting')
                   : t('mobile.detail.signatureSaved')}
               </Text>

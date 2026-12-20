@@ -14,6 +14,8 @@ import {
 import { clearSession, loadSession, saveSession } from './src/sessionStore';
 import { createSqliteDriver } from './src/offline/sqliteDriver';
 import { OfflineSyncEngine } from './src/offline/syncEngine';
+import { clearStoredPhotos, persistPhoto } from './src/offline/photoStorage';
+import { canResumeSession } from './src/offline/sessionOwnership';
 import type { CachedJob, LocalAttachment, SyncTransport } from './src/offline/types';
 import { ThemeProvider, useTheme } from './src/theme';
 import { ListSkeleton, ToastProvider, useToast, type StrokePoint } from './src/components/ui';
@@ -32,6 +34,10 @@ function FieldPilotMobileApp() {
 
   const [booting, setBooting] = useState(true);
   const [session, setSession] = useState<MobileSession | null>(null);
+  const [reauthRequired, setReauthRequired] = useState(false);
+  const reauthRef = useRef(false);
+  const syncPromiseRef = useRef<Promise<void> | null>(null);
+  const syncRequestedRef = useRef(false);
   const [isOffline, setIsOffline] = useState(false);
   const [jobs, setJobs] = useState<CachedJob[]>([]);
   const [pendingByJob, setPendingByJob] = useState<Record<string, number>>({});
@@ -41,9 +47,27 @@ function FieldPilotMobileApp() {
   const [jobsError, setJobsError] = useState<string | null>(null);
 
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+  const selectedJobRef = useRef<string | null>(null);
+  useEffect(() => { selectedJobRef.current = selectedJobId; }, [selectedJobId]);
   const [localAttachments, setLocalAttachments] = useState<LocalAttachment[]>([]);
   const [remoteAttachments, setRemoteAttachments] = useState<RemoteAttachment[]>([]);
   const [detailNotFound, setDetailNotFound] = useState(false);
+
+  const clearLocalData = useCallback(async () => {
+    await syncPromiseRef.current;
+    clearStoredPhotos();
+    await driverRef.current.clearAll();
+    await clearSession();
+    reauthRef.current = false;
+    setReauthRequired(false);
+    setJobs([]);
+    setPendingByJob({});
+    setTotalPending(0);
+    setSelectedJobId(null);
+    setLocalAttachments([]);
+    setRemoteAttachments([]);
+    setSession(null);
+  }, []);
 
   const reloadLocalState = useCallback(async (jobId?: string | null) => {
     const driver = driverRef.current;
@@ -59,12 +83,12 @@ function FieldPilotMobileApp() {
     setPendingByJob(counts);
     setTotalPending(pending.length);
 
-    const activeId = jobId !== undefined ? jobId : selectedJobId;
+    const activeId = jobId !== undefined ? jobId : selectedJobRef.current;
     if (activeId) {
       const atts = await driver.listAttachmentsForJob(activeId);
       setLocalAttachments(atts);
     }
-  }, [selectedJobId]);
+  }, []);
 
   const makeTransport = useCallback(
     (token: string): SyncTransport => ({
@@ -78,7 +102,7 @@ function FieldPilotMobileApp() {
     [],
   );
 
-  const syncAndRefresh = useCallback(
+  const performSync = useCallback(
     async (activeSession: MobileSession) => {
       setSyncing(true);
       setLoadingJobs(true);
@@ -96,9 +120,8 @@ function FieldPilotMobileApp() {
         }
       } catch (err) {
         if (err instanceof UnauthorizedError) {
-          await clearSession();
-          await driverRef.current.clearAll();
-          setSession(null);
+          reauthRef.current = true;
+          setReauthRequired(true);
           return;
         }
         if (err instanceof NetworkError) {
@@ -114,6 +137,23 @@ function FieldPilotMobileApp() {
     },
     [makeTransport, reloadLocalState, showToast],
   );
+
+  const syncAndRefresh = useCallback((activeSession: MobileSession): Promise<void> => {
+    if (reauthRef.current) return Promise.resolve();
+    if (syncPromiseRef.current) {
+      syncRequestedRef.current = true;
+      return syncPromiseRef.current;
+    }
+    const run = async () => {
+      do {
+        syncRequestedRef.current = false;
+        await performSync(activeSession);
+      } while (syncRequestedRef.current && !reauthRef.current);
+    };
+    const promise = run().finally(() => { syncPromiseRef.current = null; });
+    syncPromiseRef.current = promise;
+    return promise;
+  }, [performSync]);
 
   useEffect(() => {
     let mounted = true;
@@ -186,10 +226,19 @@ function FieldPilotMobileApp() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.canvas }]}>
       <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} />
-      {!session ? (
+      {!session || reauthRequired ? (
         <LoginScreen
+          notice={reauthRequired ? t('mobile.auth.reauthenticate') : undefined}
+          businessId={reauthRequired ? session?.business.id : undefined}
+          pendingCount={totalPending}
+          onDiscardSavedWork={reauthRequired ? clearLocalData : undefined}
           onLoggedIn={async (newSession) => {
+            if (reauthRequired && session && !canResumeSession(session, newSession)) {
+              throw new Error(t('mobile.auth.sameAccount'));
+            }
             await saveSession(newSession);
+            reauthRef.current = false;
+            setReauthRequired(false);
             setSession(newSession);
             await syncAndRefresh(newSession);
           }}
@@ -215,7 +264,8 @@ function FieldPilotMobileApp() {
             }
           }}
           onAddPhoto={async (uri, mimeType) => {
-            await engineRef.current.queuePhoto(selectedJobId, uri, mimeType);
+            const savedUri = await persistPhoto(uri, mimeType, Crypto.randomUUID());
+            await engineRef.current.queuePhoto(selectedJobId, savedUri, mimeType);
             await reloadLocalState(selectedJobId);
             if (!isOffline) {
               await syncAndRefresh(session);
@@ -247,6 +297,7 @@ function FieldPilotMobileApp() {
           onSyncNow={() => syncAndRefresh(session)}
           onOpenJob={(id) => void openJob(id)}
           onConfirmLogout={async () => {
+            await syncPromiseRef.current;
             try {
               if (!isOffline) {
                 await mobileApi.logout(session.token);
@@ -254,11 +305,12 @@ function FieldPilotMobileApp() {
             } catch {
               // Ignore network errors on logout once technician confirmed
             }
-            await clearSession();
-            await driverRef.current.clearAll();
-            setJobs([]);
-            setSelectedJobId(null);
-            setSession(null);
+            try {
+              await clearLocalData();
+            } catch {
+              setJobsError(t('mobile.logout.error'));
+              return;
+            }
           }}
         />
       )}
