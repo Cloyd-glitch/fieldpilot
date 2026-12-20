@@ -53,9 +53,13 @@ export interface OfflineDbDriver {
     patch: Partial<Pick<CachedJob, 'status' | 'version' | 'conflictReason'>>,
   ): Promise<void>;
   enqueueMutation(mutation: OutboxMutation): Promise<void>;
+  queueStatusMutation(mutation: OutboxMutation, status: CachedJob['status']): Promise<void>;
+  queueAttachmentMutation(mutation: OutboxMutation, attachment: LocalAttachment): Promise<void>;
   listPendingMutations(): Promise<OutboxMutation[]>;
   removeMutation(mutationId: string): Promise<void>;
   removeMutationsForJob(bookingId: string): Promise<void>;
+  archiveMutationsForJob(bookingId: string): Promise<void>;
+  listConflictedMutationsForJob(bookingId: string): Promise<OutboxMutation[]>;
   countPendingMutations(): Promise<number>;
   countPendingForJob(bookingId: string): Promise<number>;
   upsertAttachment(attachment: LocalAttachment): Promise<void>;

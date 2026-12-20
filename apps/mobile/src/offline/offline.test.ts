@@ -173,9 +173,37 @@ describe('Mobile OfflineSyncEngine (P4-2, P4-3, P4-4, P4-6)', () => {
     expect(result.conflicts).toHaveLength(1);
     expect(result.conflicts[0].reason).toContain('cancelled by dispatch');
     expect(await driver.countPendingMutations()).toBe(0);
+    expect(await driver.listConflictedMutationsForJob(makeJob().id)).toHaveLength(2);
 
     const updatedJob = await driver.getJob('00000000-0000-4000-8000-000000000001');
     expect(updatedJob?.status).toBe('cancelled');
     expect(updatedJob?.conflictReason).toContain('cancelled by dispatch');
+    expect((await driver.listAttachmentsForJob(updatedJob!.id))[0].syncState).toBe('conflict');
+  });
+
+  it('P4-3: retries a lost acknowledgement without applying the change twice', async () => {
+    const driver = createMemoryDriver();
+    const engine = new OfflineSyncEngine(driver, () => 'mutation-1');
+    await driver.upsertJobsFromServer([makeJob()]);
+    await engine.queueStatusChange(makeJob().id, 'en_route');
+    const applied = new Set<string>();
+    let loseResponse = true;
+    const transport: SyncTransport = {
+      async replayStatus(_id, mutationId) {
+        applied.add(mutationId);
+        if (loseResponse) {
+          loseResponse = false;
+          throw new NetworkError('Response lost after server applied change');
+        }
+        return makeJob({ status: 'en_route', version: 2 });
+      },
+      async uploadPhoto() { throw new Error('Unexpected photo'); },
+      async uploadSignature() { throw new Error('Unexpected signature'); },
+    };
+    expect((await engine.flushOutbox(transport)).stoppedByNetwork).toBe(true);
+    expect(await driver.countPendingMutations()).toBe(1);
+    expect((await engine.flushOutbox(transport)).appliedCount).toBe(1);
+    expect(applied.size).toBe(1);
+    expect(await driver.countPendingMutations()).toBe(0);
   });
 });

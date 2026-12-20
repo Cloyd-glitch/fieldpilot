@@ -36,20 +36,14 @@ export class OfflineSyncEngine {
     const baseVersion = job.version;
     const createdAt = this.nowMs();
 
-    await this.driver.enqueueMutation({
+    await this.driver.queueStatusMutation({
       mutationId,
       bookingId,
       kind: 'status',
       baseVersion,
       payloadJson: JSON.stringify({ status }),
       createdAt,
-    });
-
-    await this.driver.updateLocalJob(bookingId, {
-      status,
-      version: baseVersion + 1,
-      conflictReason: null,
-    });
+    }, status);
 
     return { mutationId, baseVersion };
   }
@@ -58,7 +52,14 @@ export class OfflineSyncEngine {
     const mutationId = this.generateId();
     const createdAt = this.nowMs();
 
-    await this.driver.upsertAttachment({
+    await this.driver.queueAttachmentMutation({
+      mutationId,
+      bookingId,
+      kind: 'photo',
+      baseVersion: null,
+      payloadJson: JSON.stringify({ localUri, mimeType }),
+      createdAt,
+    }, {
       mutationId,
       bookingId,
       kind: 'photo',
@@ -67,15 +68,6 @@ export class OfflineSyncEngine {
       strokesJson: null,
       syncState: 'waiting',
       serverUrl: null,
-      createdAt,
-    });
-
-    await this.driver.enqueueMutation({
-      mutationId,
-      bookingId,
-      kind: 'photo',
-      baseVersion: null,
-      payloadJson: JSON.stringify({ localUri, mimeType }),
       createdAt,
     });
 
@@ -90,7 +82,14 @@ export class OfflineSyncEngine {
     const createdAt = this.nowMs();
     const fullPayload: UploadSignatureInput = { ...payload, mutationId };
 
-    await this.driver.upsertAttachment({
+    await this.driver.queueAttachmentMutation({
+      mutationId,
+      bookingId,
+      kind: 'signature',
+      baseVersion: null,
+      payloadJson: JSON.stringify(fullPayload),
+      createdAt,
+    }, {
       mutationId,
       bookingId,
       kind: 'signature',
@@ -99,15 +98,6 @@ export class OfflineSyncEngine {
       strokesJson: JSON.stringify(fullPayload),
       syncState: 'waiting',
       serverUrl: null,
-      createdAt,
-    });
-
-    await this.driver.enqueueMutation({
-      mutationId,
-      bookingId,
-      kind: 'signature',
-      baseVersion: null,
-      payloadJson: JSON.stringify(fullPayload),
       createdAt,
     });
 
@@ -181,7 +171,7 @@ export class OfflineSyncEngine {
               : t('mobile.sync.conflictVersion', {
                   status: t(`status.${err.current.status}`),
                 });
-          await this.driver.removeMutationsForJob(item.bookingId);
+          await this.driver.archiveMutationsForJob(item.bookingId);
           await this.driver.markAttachmentsConflictForJob(item.bookingId);
           await this.driver.upsertSingleJobFromServer(err.current, reason);
           conflicts.push({ bookingId: item.bookingId, reason });
