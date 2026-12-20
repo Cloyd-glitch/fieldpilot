@@ -100,12 +100,12 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
 export const authApi = {
   me: () => apiFetch<SessionInfo>('/auth/me'),
   login: (body: LoginInput) =>
-    apiFetch<SessionInfo & { token: string }>('/auth/login', {
+    apiFetch<SessionInfo>('/auth/login', {
       method: 'POST',
       body: JSON.stringify(body),
     }),
   signup: (body: SignupInput) =>
-    apiFetch<SessionInfo & { token: string }>('/auth/signup', {
+    apiFetch<SessionInfo>('/auth/signup', {
       method: 'POST',
       body: JSON.stringify(body),
     }),
