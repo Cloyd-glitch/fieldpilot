@@ -5,8 +5,13 @@ import Link from 'next/link';
 import { CalendarX2 } from 'lucide-react';
 import {
   colors,
+  borders,
+  contrastRatio,
   formatCentavos,
+  motion,
+  radius,
   spacing,
+  stageTokens,
   t,
   typography,
   type BookingStatus,
@@ -42,28 +47,14 @@ const ALL_STATUSES: BookingStatus[] = [
   'cancelled',
 ];
 
-const LIGHT_SWATCHES: { name: string; hex: string }[] = [
-  { name: 'canvas', hex: colors.light.canvas },
-  { name: 'surface', hex: colors.light.surface },
-  { name: 'tealTint', hex: colors.light.tealTint },
-  { name: 'ink', hex: colors.light.ink },
-  { name: 'inkMuted', hex: colors.light.inkMuted },
-  { name: 'brandTeal', hex: colors.light.brandTeal },
-  { name: 'lineControl', hex: colors.light.lineControl },
-  { name: 'aiAccent', hex: colors.light.aiAccent },
-  { name: 'danger', hex: colors.light.danger },
-  { name: 'warning', hex: colors.light.warning },
-  { name: 'success', hex: colors.light.success },
-];
-
-const DARK_SWATCHES: { name: string; hex: string }[] = [
-  { name: 'dark.canvas', hex: colors.dark.canvas },
-  { name: 'dark.surface', hex: colors.dark.surface },
-  { name: 'dark.ink', hex: colors.dark.ink },
-  { name: 'dark.inkMuted', hex: colors.dark.inkMuted },
-  { name: 'dark.brandTeal', hex: colors.dark.brandTeal },
-  { name: 'dark.lineControl', hex: colors.dark.lineControl },
-];
+const swatches = (mode: 'light' | 'dark') =>
+  Object.entries(colors[mode]).map(([name, hex]) => ({
+    name: `${mode}.${name}`,
+    hex,
+    contrast: contrastRatio(hex, colors[mode].surface).toFixed(2),
+  }));
+const LIGHT_SWATCHES = swatches('light');
+const DARK_SWATCHES = swatches('dark');
 
 const TYPE_SAMPLES = (['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl'] as const).map(
   (key) => ({
@@ -149,6 +140,9 @@ export default function StyleguidePage() {
                       <p className="font-mono text-xs text-[var(--fp-ink-muted)]">
                         {s.hex}
                       </p>
+                      <p className="text-xs text-[var(--fp-ink-muted)]">
+                        {t('styleguide.tokens.contrast')}: {s.contrast}:1
+                      </p>
                     </div>
                   </div>
                 ))}
@@ -172,6 +166,9 @@ export default function StyleguidePage() {
                       </p>
                       <p className="font-mono text-xs text-[var(--fp-ink-muted)]">
                         {s.hex}
+                      </p>
+                      <p className="text-xs text-[var(--fp-ink-muted)]">
+                        {t('styleguide.tokens.contrast')}: {s.contrast}:1
                       </p>
                     </div>
                   </div>
@@ -214,7 +211,7 @@ export default function StyleguidePage() {
                 {t('styleguide.typography.spacingLabel')}
               </p>
               <div className="flex flex-wrap items-end gap-3">
-                {([1, 2, 3, 4, 6, 8, 12] as const).map((step) => (
+                {([0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16] as const).map((step) => (
                   <div key={step} className="flex flex-col items-center gap-1">
                     <div
                       className="rounded-[4px] bg-[var(--fp-brand-teal)]"
@@ -226,6 +223,19 @@ export default function StyleguidePage() {
                   </div>
                 ))}
               </div>
+            </div>
+            <div>
+              <h3 className="mb-2 text-sm font-semibold text-[var(--fp-ink)]">
+                {t('styleguide.tokens.details')}
+              </h3>
+              <dl className="grid gap-2 font-mono text-xs text-[var(--fp-ink-muted)] sm:grid-cols-2">
+                {Object.entries({ ...typography.fontFamily, ...typography.weight, ...radius, ...borders, ...motion }).map(([key, value]) => (
+                  <div key={key} className="flex flex-wrap gap-2 break-all">
+                    <dt className="font-semibold">{key}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           </Card>
         </section>
@@ -242,6 +252,19 @@ export default function StyleguidePage() {
             </div>
             <Stepper status="en_route" />
             <Stepper status="cancelled" />
+            <dl className="grid gap-3 sm:grid-cols-2">
+              {Object.entries(stageTokens).map(([name, stage]) => (
+                <div key={name} className="rounded-[12px] border border-[var(--fp-line)] p-3">
+                  <dt className="font-mono text-sm font-semibold text-[var(--fp-ink)]">{name}</dt>
+                  <dd className="mt-1 font-mono text-xs text-[var(--fp-ink-muted)]">
+                    Light {stage.color} / {stage.bg} · {contrastRatio(stage.color, stage.bg).toFixed(2)}:1
+                  </dd>
+                  <dd className="mt-1 font-mono text-xs text-[var(--fp-ink-muted)]">
+                    Dark {stage.darkColor} / {stage.darkBg} · {contrastRatio(stage.darkColor, stage.darkBg).toFixed(2)}:1
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </Card>
         </section>
 
