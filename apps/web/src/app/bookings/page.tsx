@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { Calendar, Plus } from 'lucide-react';
 import {
   formatDateTime,
+  formatDateKey,
   formatTime,
+  zonedWallTimeToIso,
   t,
   type BookingStatus,
 } from '@fieldpilot/shared';
@@ -39,8 +41,6 @@ import {
   useToast,
 } from '@/components/ui';
 
-type TimeBucket = 'morning' | 'afternoon' | 'evening';
-
 interface BookingsBundle {
   session: SessionInfo;
   bookings: BookingRecord[];
@@ -48,16 +48,13 @@ interface BookingsBundle {
   staff: StaffMember[];
 }
 
-function getTimeBucket(iso: string, timeZone: string): TimeBucket {
+function getLocalHour(iso: string, timeZone: string): number {
   const hourStr = new Intl.DateTimeFormat('en-CA', {
     timeZone,
     hour: '2-digit',
     hourCycle: 'h23',
   }).format(new Date(iso));
-  const hour = Number(hourStr);
-  if (hour < 12) return 'morning';
-  if (hour < 17) return 'afternoon';
-  return 'evening';
+  return Number(hourStr);
 }
 
 function getNextAction(
@@ -79,6 +76,7 @@ export default function BookingsPage() {
   const { showToast } = useToast();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [cancelTarget, setCancelTarget] = useState<BookingRecord | null>(null);
+  const [selectedBoardDate, setSelectedBoardDate] = useState('');
 
   const fetchBookings = useCallback(async (): Promise<BookingsBundle> => {
     const me = await authApi.me();
@@ -118,6 +116,11 @@ export default function BookingsPage() {
   );
 
   const timezone = session?.business.timezone ?? 'Asia/Manila';
+  const boardDate = selectedBoardDate || formatDateKey(bookings[0]?.startsAt ?? new Date(), timezone);
+  const dayBookings = bookings.filter((booking) => formatDateKey(booking.startsAt, timezone) === boardDate);
+  const boardHours = Array.from(
+    new Set([8, 9, 10, 11, 12, 13, 14, 15, 16, 17, ...dayBookings.map((b) => getLocalHour(b.startsAt, timezone))]),
+  ).sort((a, b) => a - b);
   const canDispatch = session?.role !== 'technician';
 
   const kpis = useMemo(() => {
@@ -252,45 +255,55 @@ export default function BookingsPage() {
           </div>
 
           {canDispatch && (
-            <section aria-labelledby="schedule-board-heading" className="hidden md:block">
+            <section className="hidden md:block">
               <Card className="overflow-hidden p-0">
-                <div className="border-b border-[var(--fp-line)] px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--fp-line)] px-4 py-3">
                   <h2
                     id="schedule-board-heading"
                     className="text-sm font-semibold text-[var(--fp-ink)]"
                   >
                     {t('bookings.board.title')}
                   </h2>
+                  <label className="flex items-center gap-2 text-sm text-[var(--fp-ink)]">
+                    {t('bookings.board.date')}
+                    <input
+                      type="date"
+                      value={boardDate}
+                      onChange={(event) => setSelectedBoardDate(event.target.value)}
+                      className="min-h-10 rounded-[12px] border border-[var(--fp-line-control)] bg-[var(--fp-surface)] px-3 text-[var(--fp-ink)]"
+                    />
+                  </label>
                 </div>
-                <div tabIndex={0} className="overflow-x-auto">
+                <div tabIndex={0} role="region" aria-labelledby="schedule-board-heading" className="overflow-x-auto">
                   <table className="w-full border-collapse text-left text-sm">
                     <thead>
                       <TableHeaderRow>
                         <TableCell header>{t('bookings.table.technician')}</TableCell>
-                        <TableCell header>{t('bookings.board.morning')}</TableCell>
-                        <TableCell header>{t('bookings.board.afternoon')}</TableCell>
-                        <TableCell header>{t('bookings.board.evening')}</TableCell>
+                        {boardHours.map((hour) => (
+                          <TableCell key={hour} header>
+                            {formatTime(zonedWallTimeToIso(boardDate, `${String(hour).padStart(2, '0')}:00`, timezone), timezone)}
+                          </TableCell>
+                        ))}
                       </TableHeaderRow>
                     </thead>
                     <tbody>
                       {boardRows.map((row) => {
-                        const rowJobs = bookings.filter((b) =>
+                        const rowJobs = dayBookings.filter((b) =>
                           row.id === null
                             ? b.technicianId === null
                             : b.technicianId === row.id,
                         );
-                        const buckets: TimeBucket[] = ['morning', 'afternoon', 'evening'];
                         return (
                           <TableRow key={row.id ?? 'unassigned'}>
                             <TableCell className="align-top font-semibold whitespace-nowrap">
                               {row.label}
                             </TableCell>
-                            {buckets.map((bucket) => {
+                            {boardHours.map((hour) => {
                               const cellJobs = rowJobs.filter(
-                                (b) => getTimeBucket(b.startsAt, timezone) === bucket,
+                                (b) => getLocalHour(b.startsAt, timezone) === hour,
                               );
                               return (
-                                <TableCell key={bucket} className="min-w-48 align-top">
+                                <TableCell key={hour} className="min-w-40 align-top">
                                   {cellJobs.length === 0 ? (
                                     <span className="text-xs text-[var(--fp-ink-muted)]">
                                       {t('common.notProvided')}
