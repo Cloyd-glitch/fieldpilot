@@ -392,7 +392,11 @@ export class BookingsService {
         const [existing] = await tx
           .select()
           .from(bookingAttachments)
-          .where(eq(bookingAttachments.mutationId, mutationId))
+          .where(and(
+            eq(bookingAttachments.mutationId, mutationId),
+            eq(bookingAttachments.bookingId, bookingId),
+            eq(bookingAttachments.kind, 'photo'),
+          ))
           .limit(1);
         if (!existing) {
           throw new ConflictException('Mutation already used for another operation');
@@ -464,7 +468,11 @@ export class BookingsService {
         const [existing] = await tx
           .select()
           .from(bookingAttachments)
-          .where(eq(bookingAttachments.mutationId, input.mutationId))
+          .where(and(
+            eq(bookingAttachments.mutationId, input.mutationId),
+            eq(bookingAttachments.bookingId, bookingId),
+            eq(bookingAttachments.kind, 'signature'),
+          ))
           .limit(1);
         if (!existing) {
           throw new ConflictException('Mutation already used for another operation');

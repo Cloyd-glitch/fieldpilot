@@ -183,6 +183,19 @@ describe('Phase 4 API offline replay, photos, signatures, and tech isolation (e2
     expect(photoReplay.body.id).toBe(photo1.body.id);
     expect(photoReplay.body.idempotentReplay).toBe(true);
 
+    // A mutation ID cannot be reused for a different job or attachment type.
+    await request(app.getHttpServer())
+      .post(`/bookings/${bookingForBId}/photos`)
+      .set('Authorization', `Bearer ${techBToken}`)
+      .field('mutationId', photoMutId)
+      .attach('file', TINY_PNG, { filename: 'unit.png', contentType: 'image/png' })
+      .expect(409);
+    await request(app.getHttpServer())
+      .post(`/bookings/${bookingForAId}/signatures`)
+      .set('Authorization', `Bearer ${techAToken}`)
+      .send({ mutationId: photoMutId, width: 300, height: 150, strokes: [[{ x: 1, y: 2 }]] })
+      .expect(409);
+
     // Reject fake non-image file pretending to be PNG
     await request(app.getHttpServer())
       .post(`/bookings/${bookingForAId}/photos`)
