@@ -1,6 +1,6 @@
-/* FieldPilot Design Tokens — synced with packages/shared/src/tokens.ts */
-:root {
-  /* Light mode surfaces & ink (Calm Control) */
+/* Generated from packages/shared/src/tokens.ts. Run pnpm --filter web tokens:generate. */
+:root,
+[data-theme="light"] {
   --fp-canvas: #F6F8F9;
   --fp-surface: #FFFFFF;
   --fp-teal-tint: #E6F1F2;
@@ -19,8 +19,6 @@
   --fp-warning-tint: #FEF3C7;
   --fp-success: #166534;
   --fp-success-tint: #F0FDF4;
-
-  /* Job stage tokens */
   --fp-stage-draft: #475569;
   --fp-stage-draft-bg: #F1F5F9;
   --fp-stage-booked: #1D4ED8;
@@ -35,12 +33,26 @@
   --fp-stage-done-bg: #F0FDF4;
   --fp-stage-cancelled: #B91C1C;
   --fp-stage-cancelled-bg: #FEF2F2;
-
-  /* Typography */
   --fp-font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --fp-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-
-  /* 4-pt spacing scale */
+  --fp-text-xs: 12px;
+  --fp-text-sm: 14px;
+  --fp-text-base: 16px;
+  --fp-text-lg: 18px;
+  --fp-text-xl: 20px;
+  --fp-text-2xl: 24px;
+  --fp-text-3xl: 30px;
+  --fp-leading-xs: 16px;
+  --fp-leading-sm: 20px;
+  --fp-leading-base: 24px;
+  --fp-leading-lg: 26px;
+  --fp-leading-xl: 28px;
+  --fp-leading-2xl: 32px;
+  --fp-leading-3xl: 36px;
+  --fp-weight-regular: 400;
+  --fp-weight-medium: 500;
+  --fp-weight-semibold: 600;
+  --fp-weight-bold: 700;
   --fp-space-0: 0px;
   --fp-space-1: 4px;
   --fp-space-2: 8px;
@@ -52,18 +64,50 @@
   --fp-space-10: 40px;
   --fp-space-12: 48px;
   --fp-space-16: 64px;
-
-  /* Radius & borders */
   --fp-radius-sm: 8px;
   --fp-radius-md: 12px;
   --fp-radius-lg: 16px;
   --fp-radius-full: 9999px;
   --fp-border-width: 1px;
-
-  /* Motion */
   --fp-motion-fast: 120ms;
   --fp-motion-normal: 200ms;
   --fp-motion-pulse: 2000ms;
+}
+
+[data-theme="dark"] {
+  --fp-canvas: #0F141B;
+  --fp-surface: #18202A;
+  --fp-surface-elevated: #202B38;
+  --fp-teal-tint: #133238;
+  --fp-ink: #F1F5F9;
+  --fp-ink-muted: #A3B1C2;
+  --fp-brand-teal: #4CC3D0;
+  --fp-brand-teal-hover: #6DD0DB;
+  --fp-on-brand: #0F141B;
+  --fp-line: #6E7F92;
+  --fp-line-control: #6D7F94;
+  --fp-ai-accent: #E879F9;
+  --fp-ai-tint: #3B1242;
+  --fp-danger: #F87171;
+  --fp-danger-tint: #3A171B;
+  --fp-warning: #FBBF24;
+  --fp-warning-tint: #332409;
+  --fp-success: #4ADE80;
+  --fp-success-tint: #10301D;
+  --fp-stage-draft: #CBD5E1;
+  --fp-stage-draft-bg: #1E293B;
+  --fp-stage-booked: #93C5FD;
+  --fp-stage-booked-bg: #172554;
+  --fp-stage-assigned: #A5B4FC;
+  --fp-stage-assigned-bg: #1E1B4B;
+  --fp-stage-en-route: #FCD34D;
+  --fp-stage-en-route-bg: #451A03;
+  --fp-stage-in-progress: #67E8F9;
+  --fp-stage-in-progress-bg: #083344;
+  --fp-stage-done: #86EFAC;
+  --fp-stage-done-bg: #052E16;
+  --fp-stage-cancelled: #FCA5A5;
+  --fp-stage-cancelled-bg: #450A0A;
 }
 
 @media (prefers-reduced-motion: reduce) {
