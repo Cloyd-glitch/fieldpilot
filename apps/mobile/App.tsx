@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SafeAreaView, StatusBar, StyleSheet } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
+import { io } from 'socket.io-client';
 import * as Crypto from 'expo-crypto';
 import { t } from '@fieldpilot/shared/i18n';
 import {
   mobileApi,
+  getApiBaseUrl,
   NetworkError,
   NotFoundError,
   UnauthorizedError,
@@ -182,6 +184,21 @@ function FieldPilotMobileApp() {
       }
     });
     return () => unsubscribe();
+  }, [session, syncAndRefresh]);
+
+  useEffect(() => {
+    if (!session) return;
+    const socket = io(getApiBaseUrl(), { auth: { token: session.token } });
+    const refresh = () => { void syncAndRefresh(session); };
+    socket.on('connect', refresh);
+    socket.on('jobs.changed', refresh);
+    socket.on('disconnect', (reason) => {
+      if (reason === 'io server disconnect') refresh();
+    });
+    socket.on('connect_error', (error) => {
+      if (error.message === 'Authentication required') refresh();
+    });
+    return () => { socket.disconnect(); };
   }, [session, syncAndRefresh]);
 
   const openJob = useCallback(

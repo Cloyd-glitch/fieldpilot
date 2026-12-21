@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { LocationSharing } from '../components/LocationSharing';
 import { AlertTriangle, ArrowLeft, Camera, CheckCircle2, Clock, Image as ImageIcon } from 'lucide-react-native';
 import type { BookingStatus } from '@fieldpilot/shared';
 import { formatDateTime, formatTime, t } from '@fieldpilot/shared/i18n';
@@ -179,6 +180,7 @@ export function JobDetailScreen({
             <StatusChip status={job.status} />
           </View>
           <Stepper status={job.status} />
+          {job.status === 'en_route' && !isOffline && <LocationSharing token={session.token} bookingId={job.id} />}
         </Card>
 
         <Card>
