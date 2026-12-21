@@ -7,6 +7,7 @@ import { BookingsModule } from './bookings/bookings.module.js';
 import { CustomersModule } from './customers/customers.module.js';
 import { DbModule } from './db/db.module.js';
 import { StaffModule } from './staff/staff.module.js';
+import { LiveModule } from './live/live.module.js';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { StaffModule } from './staff/staff.module.js';
     StaffModule,
     CustomersModule,
     BookingsModule,
+    LiveModule,
   ],
   controllers: [AppController],
   providers: [AppService],

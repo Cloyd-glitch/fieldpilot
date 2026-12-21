@@ -24,11 +24,12 @@ import { SessionGuard } from '../auth/session.guard.js';
 import type { SessionContext } from '../auth/session.types.js';
 import { BookingsService } from './bookings.service.js';
 import { MAX_PHOTO_BYTES } from './uploads.util.js';
+import { LiveGateway } from '../live/live.gateway.js';
 
 @Controller('bookings')
 @UseGuards(SessionGuard, RolesGuard)
 export class BookingsController {
-  constructor(private readonly bookingsService: BookingsService) {}
+  constructor(private readonly bookingsService: BookingsService, private readonly live: LiveGateway) {}
 
   @Get()
   @Roles('owner', 'dispatcher', 'technician')
@@ -49,33 +50,39 @@ export class BookingsController {
 
   @Post()
   @Roles('owner', 'dispatcher')
-  create(
+  async create(
     @CurrentSession() session: SessionContext,
     @Body({ schema: CreateBooking }) body: z.infer<typeof CreateBooking>,
   ) {
     // businessId comes from the session, never from the body (R2)
-    return this.bookingsService.create(session.businessId, body);
+    const job = await this.bookingsService.create(session.businessId, body);
+    await this.live.notify(job);
+    return job;
   }
 
   @Patch(':id')
   @Roles('owner', 'dispatcher')
-  update(
+  async update(
     @CurrentSession() session: SessionContext,
     @Param('id') id: string,
     @Body({ schema: UpdateBooking }) body: z.infer<typeof UpdateBooking>,
   ) {
-    return this.bookingsService.update(session.businessId, id, body);
+    const previous = await this.bookingsService.getById(session.businessId, session.userId, session.role, id);
+    const job = await this.bookingsService.update(session.businessId, id, body);
+    await this.live.notify(previous);
+    if (previous.technicianId !== job.technicianId) await this.live.notify(job);
+    return job;
   }
 
   @Post(':id/status')
   @HttpCode(200)
   @Roles('owner', 'dispatcher', 'technician')
-  updateStatus(
+  async updateStatus(
     @CurrentSession() session: SessionContext,
     @Param('id') id: string,
     @Body({ schema: UpdateBookingStatus }) body: z.infer<typeof UpdateBookingStatus>,
   ) {
-    return this.bookingsService.updateStatus(
+    const job = await this.bookingsService.updateStatus(
       session.businessId,
       session.userId,
       session.role,
@@ -84,6 +91,8 @@ export class BookingsController {
       body.mutationId,
       body.baseVersion,
     );
+    await this.live.notify(job);
+    return job;
   }
 
   @Post(':id/photos')
