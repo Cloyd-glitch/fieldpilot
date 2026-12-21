@@ -129,11 +129,17 @@ async function requestJson<T>(
 }
 
 export const mobileApi = {
-  login: (email: string, password: string) =>
+  shareLocation: (token: string, id: string, location: { latitude: number; longitude: number }) =>
+    requestJson<{ ok: boolean }>(`/bookings/${id}/location`, {
+      method: 'POST', body: JSON.stringify(location),
+    }, token),
+  clearLocation: (token: string, id: string) =>
+    requestJson<{ ok: boolean }>(`/bookings/${id}/location`, { method: 'DELETE' }, token),
+  login: (email: string, password: string, businessId?: string) =>
     requestJson<MobileSession>('/auth/login', {
       method: 'POST',
       headers: { 'X-FieldPilot-Client': 'mobile' },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, businessId }),
     }),
 
   me: (token: string) =>

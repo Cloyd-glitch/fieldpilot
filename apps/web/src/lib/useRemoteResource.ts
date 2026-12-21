@@ -13,6 +13,8 @@ export function useRemoteResource<T>(
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const refresh = useCallback(() => setRefreshKey((key) => key + 1), []);
 
   const retry = useCallback(() => {
     setLoading(true);
@@ -43,7 +45,7 @@ export function useRemoteResource<T>(
     return () => {
       active = false;
     };
-  }, [fetcher, fallbackErrorMessage, reloadKey, router]);
+  }, [fetcher, fallbackErrorMessage, reloadKey, refreshKey, router]);
 
-  return { data, setData, loading, error, retry };
+  return { data, setData, loading, error, retry, refresh };
 }

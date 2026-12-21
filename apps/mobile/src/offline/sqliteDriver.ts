@@ -74,6 +74,14 @@ export function createSqliteDriver(dbName = 'fieldpilot.db'): OfflineDbDriver {
           server_url TEXT,
           created_at INTEGER NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS conflicted_mutations (
+          mutation_id TEXT PRIMARY KEY NOT NULL,
+          booking_id TEXT NOT NULL,
+          kind TEXT NOT NULL,
+          base_version INTEGER,
+          payload_json TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        );
       `);
     },
 
@@ -144,6 +152,7 @@ export function createSqliteDriver(dbName = 'fieldpilot.db'): OfflineDbDriver {
     async upsertSingleJobFromServer(job: RemoteBooking, conflictReason = null) {
       const db = await getDb();
       const now = new Date().toISOString();
+      const existing = await this.getJob(job.id);
       await db.runAsync(
         `INSERT INTO cached_jobs (
           id, business_id, customer_id, customer_name, customer_phone, customer_address,
@@ -164,9 +173,9 @@ export function createSqliteDriver(dbName = 'fieldpilot.db'): OfflineDbDriver {
           job.id,
           job.businessId,
           job.customerId,
-          job.customerName ?? job.customerId.slice(0, 8),
-          job.customerPhone ?? null,
-          job.customerAddress ?? null,
+          job.customerName ?? existing?.customerName ?? job.customerId.slice(0, 8),
+          job.customerPhone === undefined ? existing?.customerPhone ?? null : job.customerPhone,
+          job.customerAddress === undefined ? existing?.customerAddress ?? null : job.customerAddress,
           job.technicianId ?? null,
           job.status,
           job.startsAt,
@@ -203,10 +212,39 @@ export function createSqliteDriver(dbName = 'fieldpilot.db'): OfflineDbDriver {
       );
     },
 
+    async queueStatusMutation(m, status) {
+      const db = await getDb();
+      await db.withExclusiveTransactionAsync(async (tx) => {
+        const result = await tx.runAsync(
+          'UPDATE cached_jobs SET status = ?, version = version + 1, conflict_reason = NULL, updated_at = ? WHERE id = ? AND version = ?',
+          [status, new Date().toISOString(), m.bookingId, m.baseVersion],
+        );
+        if (result.changes !== 1) throw new Error('Local job version changed');
+        await tx.runAsync(
+          'INSERT INTO outbox (mutation_id, booking_id, kind, base_version, payload_json, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+          [m.mutationId, m.bookingId, m.kind, m.baseVersion, m.payloadJson, m.createdAt],
+        );
+      });
+    },
+
+    async queueAttachmentMutation(m, a) {
+      const db = await getDb();
+      await db.withExclusiveTransactionAsync(async (tx) => {
+        await tx.runAsync(
+          'INSERT INTO local_attachments (mutation_id, booking_id, kind, local_uri, mime_type, strokes_json, sync_state, server_url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [a.mutationId, a.bookingId, a.kind, a.localUri, a.mimeType, a.strokesJson, a.syncState, a.serverUrl, a.createdAt],
+        );
+        await tx.runAsync(
+          'INSERT INTO outbox (mutation_id, booking_id, kind, base_version, payload_json, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+          [m.mutationId, m.bookingId, m.kind, m.baseVersion, m.payloadJson, m.createdAt],
+        );
+      });
+    },
+
     async listPendingMutations() {
       const db = await getDb();
       const rows = await db.getAllAsync<Record<string, unknown>>(
-        'SELECT * FROM outbox ORDER BY created_at ASC',
+        'SELECT * FROM outbox ORDER BY created_at ASC, rowid ASC',
       );
       return rows.map((r) => ({
         mutationId: String(r.mutation_id),
@@ -226,6 +264,27 @@ export function createSqliteDriver(dbName = 'fieldpilot.db'): OfflineDbDriver {
     async removeMutationsForJob(bookingId) {
       const db = await getDb();
       await db.runAsync('DELETE FROM outbox WHERE booking_id = ?', [bookingId]);
+    },
+
+    async archiveMutationsForJob(bookingId) {
+      const db = await getDb();
+      await db.withExclusiveTransactionAsync(async (tx) => {
+        await tx.runAsync('INSERT INTO conflicted_mutations SELECT * FROM outbox WHERE booking_id = ?', [bookingId]);
+        await tx.runAsync('DELETE FROM outbox WHERE booking_id = ?', [bookingId]);
+      });
+    },
+
+    async listConflictedMutationsForJob(bookingId) {
+      const db = await getDb();
+      const rows = await db.getAllAsync<Record<string, unknown>>(
+        'SELECT * FROM conflicted_mutations WHERE booking_id = ? ORDER BY created_at ASC, rowid ASC', [bookingId],
+      );
+      return rows.map((r) => ({
+        mutationId: String(r.mutation_id), bookingId: String(r.booking_id),
+        kind: r.kind as OutboxMutation['kind'],
+        baseVersion: r.base_version === null ? null : Number(r.base_version),
+        payloadJson: String(r.payload_json), createdAt: Number(r.created_at),
+      }));
     },
 
     async countPendingMutations() {
@@ -300,7 +359,7 @@ export function createSqliteDriver(dbName = 'fieldpilot.db'): OfflineDbDriver {
 
     async clearAll() {
       const db = await getDb();
-      await db.execAsync('DELETE FROM outbox; DELETE FROM local_attachments; DELETE FROM cached_jobs;');
+      await db.execAsync('DELETE FROM outbox; DELETE FROM conflicted_mutations; DELETE FROM local_attachments; DELETE FROM cached_jobs;');
     },
   };
 }

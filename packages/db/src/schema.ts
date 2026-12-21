@@ -4,6 +4,7 @@ import {
   uuid,
   text,
   integer,
+  doublePrecision,
   timestamp,
   unique,
   primaryKey,
@@ -26,6 +27,8 @@ export const businesses = pgTable('businesses', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: text('name').notNull(),
   timezone: text('timezone').notNull().default('Asia/Manila'),
+  brandLogoUrl: text('brand_logo_url'),
+  brandColor: text('brand_color'),
 });
 
 export const users = pgTable('users', {
@@ -155,3 +158,26 @@ export const sessions = pgTable(
     }),
   ],
 );
+
+// Like sessions, links are looked up by a secret hash before a tenant is known.
+export const trackingLinks = pgTable('tracking_links', {
+  bookingId: uuid('booking_id').primaryKey(),
+  businessId: uuid('business_id').notNull(),
+  tokenHash: text('token_hash').notNull().unique(),
+}, (t) => [foreignKey({
+  name: 'tracking_links_booking_fk',
+  columns: [t.businessId, t.bookingId],
+  foreignColumns: [bookings.businessId, bookings.id],
+})]);
+
+export const bookingLocations = pgTable('booking_locations', {
+  bookingId: uuid('booking_id').primaryKey(),
+  businessId: uuid('business_id').notNull(),
+  latitude: doublePrecision('latitude').notNull(),
+  longitude: doublePrecision('longitude').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [foreignKey({
+  name: 'booking_locations_booking_fk',
+  columns: [t.businessId, t.bookingId],
+  foreignColumns: [bookings.businessId, bookings.id],
+})]);

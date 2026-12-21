@@ -10,6 +10,7 @@ export interface MemoryBackingSnapshot {
   jobs: Map<string, CachedJob>;
   outbox: OutboxMutation[];
   attachments: Map<string, LocalAttachment>;
+  conflicts?: OutboxMutation[];
 }
 
 /**
@@ -68,8 +69,8 @@ export function createMemoryDriver(
         businessId: job.businessId,
         customerId: job.customerId,
         customerName: job.customerName ?? existing?.customerName ?? job.customerId.slice(0, 8),
-        customerPhone: job.customerPhone ?? existing?.customerPhone ?? null,
-        customerAddress: job.customerAddress ?? existing?.customerAddress ?? null,
+        customerPhone: job.customerPhone === undefined ? existing?.customerPhone ?? null : job.customerPhone,
+        customerAddress: job.customerAddress === undefined ? existing?.customerAddress ?? null : job.customerAddress,
         technicianId: job.technicianId ?? null,
         status: job.status,
         startsAt: job.startsAt,
@@ -94,6 +95,18 @@ export function createMemoryDriver(
       backing.outbox.push({ ...m });
     },
 
+    async queueStatusMutation(m, status) {
+      const job = backing.jobs.get(m.bookingId);
+      if (!job || job.version !== m.baseVersion) throw new Error('Local job version changed');
+      backing.outbox.push({ ...m });
+      backing.jobs.set(job.id, { ...job, status, version: job.version + 1, conflictReason: null });
+    },
+
+    async queueAttachmentMutation(m, attachment) {
+      backing.attachments.set(attachment.mutationId, { ...attachment });
+      backing.outbox.push({ ...m });
+    },
+
     async listPendingMutations() {
       return [...backing.outbox].sort((a, b) => a.createdAt - b.createdAt);
     },
@@ -109,6 +122,18 @@ export function createMemoryDriver(
           backing.outbox.splice(i, 1);
         }
       }
+    },
+
+    async archiveMutationsForJob(bookingId) {
+      backing.conflicts ??= [];
+      backing.conflicts.push(...backing.outbox.filter((m) => m.bookingId === bookingId));
+      for (let i = backing.outbox.length - 1; i >= 0; i--) {
+        if (backing.outbox[i].bookingId === bookingId) backing.outbox.splice(i, 1);
+      }
+    },
+
+    async listConflictedMutationsForJob(bookingId) {
+      return (backing.conflicts ?? []).filter((m) => m.bookingId === bookingId);
     },
 
     async countPendingMutations() {
@@ -152,6 +177,7 @@ export function createMemoryDriver(
       backing.jobs.clear();
       backing.outbox.length = 0;
       backing.attachments.clear();
+      backing.conflicts = [];
     },
   };
 }

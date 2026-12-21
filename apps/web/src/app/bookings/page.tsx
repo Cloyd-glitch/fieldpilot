@@ -1,8 +1,10 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { io } from 'socket.io-client';
+import { liveApiUrl } from '@/lib/live';
 import Link from 'next/link';
-import { Calendar, Plus } from 'lucide-react';
+import { Calendar, Plus, Radio, WifiOff } from 'lucide-react';
 import {
   formatDateTime,
   formatDateKey,
@@ -88,12 +90,45 @@ export default function BookingsPage() {
     return { session: me, bookings, customers, staff };
   }, []);
 
-  const { data, setData, loading, error, retry } = useRemoteResource(
+  const { data, setData, loading, error, retry, refresh } = useRemoteResource(
     fetchBookings,
     t('bookings.error.load'),
   );
 
   const session = data?.session ?? null;
+  const [liveConnected, setLiveConnected] = useState(false);
+  const sessionId = session?.user.id;
+  const businessId = session?.business.id;
+  useEffect(() => {
+    if (!sessionId || !businessId) return;
+    const socket = io(liveApiUrl(), { withCredentials: true });
+    socket.on('connect', () => { setLiveConnected(true); refresh(); });
+    socket.on('disconnect', (reason) => {
+      setLiveConnected(false);
+      if (reason === 'io server disconnect') refresh();
+    });
+    socket.on('connect_error', (error) => {
+      setLiveConnected(false);
+      if (error.message === 'Authentication required') refresh();
+    });
+    socket.on('jobs.changed', refresh);
+    return () => { socket.disconnect(); };
+  }, [sessionId, businessId, refresh]);
+
+  async function copyTracking(booking: BookingRecord) {
+    try {
+      const { token } = await bookingsApi.issueTracking(booking.id);
+      const url = `${window.location.origin}/track/${token}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast(t('live.copied'));
+      } catch {
+        window.prompt(t('live.copyPrompt'), url);
+      }
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : t('live.linkError'), 'danger');
+    }
+  }
   const bookings = useMemo(() => data?.bookings ?? [], [data?.bookings]);
   const customers = useMemo(() => data?.customers ?? [], [data?.customers]);
   const staff = useMemo(() => data?.staff ?? [], [data?.staff]);
@@ -179,7 +214,8 @@ export default function BookingsPage() {
         booking.status === 'booked' ||
         booking.status === 'assigned');
 
-    if (!next && !canCancel) return null;
+    const canTrack = canDispatch && booking.status !== 'done' && booking.status !== 'cancelled';
+    if (!next && !canCancel && !canTrack) return null;
 
     return (
       <div className="flex flex-wrap items-center gap-2">
@@ -203,6 +239,11 @@ export default function BookingsPage() {
             {t('bookings.action.cancel')}
           </Button>
         )}
+        {canTrack && (
+          <Button size="sm" variant="ghost" onClick={() => void copyTracking(booking)}>
+            {t('live.copy')}
+          </Button>
+        )}
       </div>
     );
   }
@@ -214,6 +255,11 @@ export default function BookingsPage() {
           <h1 className="text-2xl font-bold text-[var(--fp-ink)]">
             {t('bookings.title')}
           </h1>
+          {session && <p role="status" className="mt-1 flex items-center gap-2 text-sm text-[var(--fp-ink-muted)]">
+            {liveConnected ? <Radio aria-hidden="true" className="h-4 w-4 text-[var(--fp-brand-teal)]" /> :
+              <WifiOff aria-hidden="true" className="h-4 w-4" />}
+            {t(liveConnected ? 'live.connected' : 'live.reconnecting')}
+          </p>}
           <p className="mt-1 text-sm text-[var(--fp-ink-muted)]">
             {t('bookings.subtitle')} · {t('common.timezoneNote', { timezone })}
           </p>

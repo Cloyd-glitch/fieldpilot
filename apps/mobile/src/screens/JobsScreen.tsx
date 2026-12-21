@@ -59,11 +59,7 @@ export function JobsScreen({
   const remainingJobs = nextJob ? jobs.filter((j) => j.id !== nextJob.id) : [];
 
   function handleLogoutPress() {
-    if (totalPending > 0) {
-      setLogoutDialogOpen(true);
-    } else {
-      void onConfirmLogout();
-    }
+    setLogoutDialogOpen(true);
   }
 
   return (
@@ -257,8 +253,8 @@ export function JobsScreen({
 
       <Dialog
         visible={logoutDialogOpen}
-        title={t('mobile.logout.unsentTitle')}
-        description={t('mobile.logout.unsentBody', { count: totalPending })}
+        title={totalPending > 0 ? t('mobile.logout.unsentTitle') : t('mobile.logout.cachedTitle')}
+        description={totalPending > 0 ? t('mobile.logout.unsentBody', { count: totalPending }) : t('mobile.logout.cachedBody')}
         onClose={() => setLogoutDialogOpen(false)}
       >
         <Button
@@ -270,7 +266,7 @@ export function JobsScreen({
         <Button
           variant="danger"
           fullWidth
-          label={t('mobile.logout.confirm')}
+          label={totalPending > 0 ? t('mobile.logout.confirm') : t('nav.signOut')}
           onPress={() => {
             setLogoutDialogOpen(false);
             void onConfirmLogout();

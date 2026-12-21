@@ -36,6 +36,20 @@
       "when": 1797558133770,
       "tag": "0004_offline_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797834370026,
+      "tag": "0005_live_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797834624302,
+      "tag": "0006_business_branding",
+      "breakpoints": true
     }
   ]
 }

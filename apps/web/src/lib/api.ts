@@ -128,7 +128,14 @@ export const staffApi = {
   list: () => apiFetch<StaffMember[]>('/staff'),
 };
 
+export const brandingApi = {
+  get: () => apiFetch<{ logoUrl: string | null; color: string | null }>('/business/branding'),
+  save: (body: { logoUrl: string | null; color: string | null }) =>
+    apiFetch<{ ok: boolean }>('/business/branding', { method: 'PATCH', body: JSON.stringify(body) }),
+};
+
 export const bookingsApi = {
+  issueTracking: (id: string) => apiFetch<{ token: string }>(`/bookings/${id}/tracking`, { method: 'POST' }),
   list: () => apiFetch<BookingRecord[]>('/bookings'),
   create: (body: CreateBooking) =>
     apiFetch<BookingRecord>('/bookings', {

@@ -3,25 +3,34 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } fr
 import { t } from '@fieldpilot/shared/i18n';
 import { ApiRequestError, getApiBaseUrl, mobileApi, NetworkError, UnauthorizedError, type MobileSession } from '../api';
 import { useTheme } from '../theme';
-import { Button, Card, ErrorBanner, FieldPilotLogo, Input } from '../components/ui';
+import { Button, Card, Dialog, ErrorBanner, FieldPilotLogo, Input } from '../components/ui';
 
 export function LoginScreen({
   onLoggedIn,
+  notice,
+  businessId,
+  onDiscardSavedWork,
+  pendingCount = 0,
 }: {
   onLoggedIn: (session: MobileSession) => Promise<void>;
+  notice?: string;
+  businessId?: string;
+  onDiscardSavedWork?: () => Promise<void>;
+  pendingCount?: number;
 }) {
   const { palette, spacing, typography, monoFont } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [discardOpen, setDiscardOpen] = useState(false);
 
   async function handleLogin() {
     if (loading) return;
     setError(null);
     setLoading(true);
     try {
-      const session = await mobileApi.login(email.trim(), password);
+      const session = await mobileApi.login(email.trim(), password, businessId);
       await onLoggedIn(session);
     } catch (err) {
       if (err instanceof UnauthorizedError) {
@@ -79,6 +88,7 @@ export function LoginScreen({
             </Text>
           </View>
 
+          {notice ? <ErrorBanner message={notice} /> : null}
           {error ? <ErrorBanner message={error} /> : null}
 
           <Input
@@ -106,6 +116,10 @@ export function LoginScreen({
             label={loading ? t('auth.submit.working') : t('auth.submit.login')}
             onPress={() => void handleLogin()}
           />
+          {onDiscardSavedWork ? (
+            <Button variant="ghost" label={t('mobile.logout.discardSaved')} disabled={loading}
+              onPress={() => setDiscardOpen(true)} />
+          ) : null}
 
           <Text
             style={{
@@ -119,6 +133,18 @@ export function LoginScreen({
           </Text>
         </Card>
       </ScrollView>
+      <Dialog
+        visible={discardOpen}
+        title={pendingCount > 0 ? t('mobile.logout.unsentTitle') : t('mobile.logout.cachedTitle')}
+        description={pendingCount > 0 ? t('mobile.logout.unsentBody', { count: pendingCount }) : t('mobile.logout.cachedBody')}
+        onClose={() => setDiscardOpen(false)}
+      >
+        <Button variant="secondary" label={t('mobile.logout.stay')} onPress={() => setDiscardOpen(false)} />
+        <Button variant="danger" label={t('mobile.logout.discardSaved')} onPress={() => {
+          setDiscardOpen(false);
+          void onDiscardSavedWork?.().catch(() => setError(t('mobile.logout.error')));
+        }} />
+      </Dialog>
     </KeyboardAvoidingView>
   );
 }
