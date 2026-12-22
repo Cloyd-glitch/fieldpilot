@@ -78,6 +78,9 @@ export const bookings = pgTable(
     startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
     endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
     version: integer('version').notNull().default(1),
+    serviceType: text('service_type', { enum: ['cleaning', 'repair', 'installation'] }),
+    units: integer('units'),
+    serviceAddress: text('service_address'),
   },
   (t) => [
     unique('bookings_business_id_uq').on(t.businessId, t.id),
@@ -181,3 +184,15 @@ export const bookingLocations = pgTable('booking_locations', {
   columns: [t.businessId, t.bookingId],
   foreignColumns: [bookings.businessId, bookings.id],
 })]);
+
+export const aiUsage = pgTable('ai_usage', {
+  businessId: uuid('business_id').notNull().references(() => businesses.id),
+  month: text('month').notNull(),
+  count: integer('count').notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.businessId, t.month] })]);
+
+export const servicePrices = pgTable('service_prices', {
+  businessId: uuid('business_id').notNull().references(() => businesses.id),
+  serviceType: text('service_type', { enum: ['cleaning', 'repair', 'installation'] }).notNull(),
+  priceCentavos: integer('price_centavos').notNull(),
+}, (t) => [primaryKey({ columns: [t.businessId, t.serviceType] })]);

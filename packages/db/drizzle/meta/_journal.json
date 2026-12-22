@@ -50,6 +50,20 @@
       "when": 1797834624302,
       "tag": "0006_business_branding",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797896578574,
+      "tag": "0007_assisted_booking",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797897648384,
+      "tag": "0008_service_prices",
+      "breakpoints": true
     }
   ]
 }

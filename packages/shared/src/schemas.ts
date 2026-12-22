@@ -43,12 +43,28 @@ export const CreateCustomer = z.object({
 });
 export type CreateCustomer = z.infer<typeof CreateCustomer>;
 
+export const ServiceType = z.enum(['cleaning', 'repair', 'installation']);
+export type ServiceType = z.infer<typeof ServiceType>;
+
+export const ServicePricesInput = z.object({
+  prices: z.array(z.object({
+    serviceType: ServiceType,
+    priceCentavos: z.number().int().min(0).max(100_000_000),
+  })).min(1).max(3).refine((prices) => new Set(prices.map((p) => p.serviceType)).size === prices.length, {
+    message: 'Each service can appear only once',
+  }),
+});
+export type ServicePricesInput = z.infer<typeof ServicePricesInput>;
+
 export const CreateBooking = z
   .object({
     customerId: z.uuid(),
     technicianId: z.uuid().optional(),
     startsAt: z.iso.datetime({ offset: true }),
     endsAt: z.iso.datetime({ offset: true }),
+    serviceType: ServiceType.optional(),
+    units: z.number().int().min(1).max(20).optional(),
+    serviceAddress: z.string().trim().min(1).max(300).optional(),
   })
   .refine((v) => Date.parse(v.endsAt) > Date.parse(v.startsAt), {
     message: 'endsAt must be after startsAt',
@@ -95,7 +111,7 @@ export type UploadSignatureInput = z.infer<typeof UploadSignatureInput>;
 
 export const BookingDraft = z.object({
   intent: z.enum(['new_booking', 'reschedule', 'cancel', 'question', 'other']),
-  serviceType: z.enum(['cleaning', 'repair', 'installation']).nullable(),
+  serviceType: ServiceType.nullable(),
   units: z.number().int().min(1).max(20).nullable(),
   preferredStart: z.iso.datetime({ offset: true }).nullable(),
   address: z.string().max(300).nullable(),
