@@ -403,7 +403,7 @@ export default function BookingsPage() {
                 <JobCard
                   key={booking.id}
                   customerName={customer?.name ?? booking.customerId.slice(0, 8)}
-                  address={customer?.address}
+                  address={booking.serviceAddress ?? customer?.address}
                   technicianLabel={tech?.email ?? null}
                   startsAt={booking.startsAt}
                   endsAt={booking.endsAt}
