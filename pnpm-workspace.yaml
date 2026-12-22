@@ -4,5 +4,6 @@ packages:
 allowBuilds:
   argon2: true
   esbuild: true
+  protobufjs: false
 minimumReleaseAgeExclude:
   - lucide-react@1.94.0
