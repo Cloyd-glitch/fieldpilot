@@ -6,7 +6,7 @@ import {
   NotFoundException,
   PayloadTooLargeException,
 } from '@nestjs/common';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import {
   applyStatus,
   bookingAttachments,
@@ -68,9 +68,12 @@ export class BookingsService {
           startsAt: bookings.startsAt,
           endsAt: bookings.endsAt,
           version: bookings.version,
+          serviceType: bookings.serviceType,
+          units: bookings.units,
+          serviceAddress: bookings.serviceAddress,
           customerName: customers.name,
           customerPhone: customers.phone,
-          customerAddress: customers.address,
+          customerAddress: sql<string | null>`coalesce(${bookings.serviceAddress}, ${customers.address})`,
         })
         .from(bookings)
         .leftJoin(
@@ -108,9 +111,12 @@ export class BookingsService {
           startsAt: bookings.startsAt,
           endsAt: bookings.endsAt,
           version: bookings.version,
+          serviceType: bookings.serviceType,
+          units: bookings.units,
+          serviceAddress: bookings.serviceAddress,
           customerName: customers.name,
           customerPhone: customers.phone,
-          customerAddress: customers.address,
+          customerAddress: sql<string | null>`coalesce(${bookings.serviceAddress}, ${customers.address})`,
         })
         .from(bookings)
         .leftJoin(
@@ -162,6 +168,9 @@ export class BookingsService {
             status: input.technicianId ? 'assigned' : 'booked',
             startsAt: new Date(input.startsAt),
             endsAt: new Date(input.endsAt),
+            serviceType: input.serviceType,
+            units: input.units,
+            serviceAddress: input.serviceAddress,
           })
           .returning(),
       );
