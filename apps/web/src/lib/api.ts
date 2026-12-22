@@ -1,4 +1,6 @@
 import {
+  type BookingDraft,
+  type ServiceType,
   t,
   type BookingStatus,
   type CreateBooking,
@@ -38,6 +40,9 @@ export interface BookingRecord {
   startsAt: string;
   endsAt: string;
   version: number;
+  serviceType?: ServiceType | null;
+  units?: number | null;
+  serviceAddress?: string | null;
 }
 
 export class ApiError extends Error {
@@ -132,6 +137,18 @@ export const brandingApi = {
   get: () => apiFetch<{ logoUrl: string | null; color: string | null }>('/business/branding'),
   save: (body: { logoUrl: string | null; color: string | null }) =>
     apiFetch<{ ok: boolean }>('/business/branding', { method: 'PATCH', body: JSON.stringify(body) }),
+};
+
+export const aiApi = {
+  extract: (message: string) => apiFetch<BookingDraft>('/ai/extract', {
+    method: 'POST', body: JSON.stringify({ message }),
+  }),
+};
+
+export const pricesApi = {
+  list: () => apiFetch<{ serviceType: ServiceType; priceCentavos: number }[]>('/service-prices'),
+  save: (prices: { serviceType: ServiceType; priceCentavos: number }[]) =>
+    apiFetch<{ ok: boolean }>('/service-prices', { method: 'PUT', body: JSON.stringify({ prices }) }),
 };
 
 export const bookingsApi = {

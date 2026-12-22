@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Calendar, LogOut, Palette, Plus, Users } from 'lucide-react';
+import { Calendar, LogOut, Palette, Plus, Sparkles, Users } from 'lucide-react';
 import { t, type TranslationKey } from '@fieldpilot/shared';
 import { authApi, type SessionInfo } from '@/lib/api';
 import { Button, FieldPilotLogo, OfflineBanner } from '@/components/ui';
@@ -78,6 +78,18 @@ export function AppShell({
 
           <div className="flex flex-wrap items-center gap-2">
             <nav aria-label={t('nav.menu')} className="flex flex-wrap items-center gap-1">
+              {session && session.role !== 'technician' && (
+                <Link href="/assistant" aria-current={pathname === '/assistant' ? 'page' : undefined}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-[12px] px-3 py-2 text-sm font-medium text-[var(--fp-ink)] hover:bg-[var(--fp-canvas)]">
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />{t('ai.title')}
+                </Link>
+              )}
+              {session?.role === 'owner' && (
+                <Link href="/settings/prices" aria-current={pathname === '/settings/prices' ? 'page' : undefined}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-[12px] px-3 py-2 text-sm font-medium text-[var(--fp-ink)] hover:bg-[var(--fp-canvas)]">
+                  {t('ai.prices')}
+                </Link>
+              )}
               {session?.role === 'owner' && (
                 <Link href="/settings/branding" aria-current={pathname === '/settings/branding' ? 'page' : undefined}
                   className="inline-flex min-h-10 items-center gap-1.5 rounded-[12px] px-3 py-2 text-sm font-medium text-[var(--fp-ink)] hover:bg-[var(--fp-canvas)]">
