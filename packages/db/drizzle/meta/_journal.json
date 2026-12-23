@@ -71,6 +71,20 @@
       "when": 1798000266542,
       "tag": "0009_finance_and_jobs",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798028702173,
+      "tag": "0010_public_api_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798029059193,
+      "tag": "0011_outgoing_webhooks",
+      "breakpoints": true
     }
   ]
 }
