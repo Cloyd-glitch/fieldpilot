@@ -9,6 +9,8 @@ import { DbModule } from './db/db.module.js';
 import { StaffModule } from './staff/staff.module.js';
 import { LiveModule } from './live/live.module.js';
 import { AiModule } from './ai/ai.module.js';
+import { FinanceModule } from './finance/finance.module.js';
+import { JobsModule } from './notifications/jobs.module.js';
 
 @Module({
   imports: [
@@ -20,6 +22,8 @@ import { AiModule } from './ai/ai.module.js';
     BookingsModule,
     LiveModule,
     AiModule,
+    FinanceModule,
+    JobsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

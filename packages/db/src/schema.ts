@@ -29,6 +29,7 @@ export const businesses = pgTable('businesses', {
   timezone: text('timezone').notNull().default('Asia/Manila'),
   brandLogoUrl: text('brand_logo_url'),
   brandColor: text('brand_color'),
+  planId: text('plan_id').notNull().default('free').references(() => plans.id),
 });
 
 export const users = pgTable('users', {
@@ -196,3 +197,55 @@ export const servicePrices = pgTable('service_prices', {
   serviceType: text('service_type', { enum: ['cleaning', 'repair', 'installation'] }).notNull(),
   priceCentavos: integer('price_centavos').notNull(),
 }, (t) => [primaryKey({ columns: [t.businessId, t.serviceType] })]);
+
+// Plans are public configuration. Only the free plan is seeded by the migration.
+export const plans = pgTable('plans', {
+  id: text('id').primaryKey(),
+  technicianLimit: integer('technician_limit').notNull(),
+  monthlyAiLimit: integer('monthly_ai_limit').notNull(),
+});
+
+export const financeDocuments = pgTable('finance_documents', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  businessId: uuid('business_id').notNull().references(() => businesses.id),
+  customerId: uuid('customer_id').notNull(),
+  kind: text('kind', { enum: ['quote', 'invoice'] }).notNull(),
+  status: text('status', { enum: ['draft', 'sent', 'paid', 'void'] }).notNull().default('draft'),
+  lines: text('lines').notNull(),
+  discountBps: integer('discount_bps').notNull().default(0),
+  totalCentavos: integer('total_centavos').notNull(),
+  currency: text('currency').notNull().default('php'),
+  dueDate: text('due_date'),
+  paymentIntentId: text('payment_intent_id').unique(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  unique('finance_documents_business_id_uq').on(t.businessId, t.id),
+  foreignKey({ name: 'finance_documents_customer_fk', columns: [t.businessId, t.customerId],
+    foreignColumns: [customers.businessId, customers.id] }),
+]);
+
+export const paymentEvents = pgTable('payment_events', {
+  businessId: uuid('business_id').notNull().references(() => businesses.id),
+  eventId: text('event_id').notNull(),
+  invoiceId: uuid('invoice_id').notNull(),
+}, (t) => [
+  primaryKey({ columns: [t.businessId, t.eventId] }),
+  foreignKey({ name: 'payment_events_document_fk', columns: [t.businessId, t.invoiceId],
+    foreignColumns: [financeDocuments.businessId, financeDocuments.id] }),
+]);
+
+export const notificationJobs = pgTable('notification_jobs', {
+  businessId: uuid('business_id').notNull().references(() => businesses.id),
+  key: text('key').notNull(),
+  kind: text('kind', { enum: ['reminder', 'overdue'] }).notNull(),
+  subjectId: uuid('subject_id').notNull(),
+  version: integer('version').notNull().default(0),
+  dueAt: timestamp('due_at', { withTimezone: true }).notNull(),
+  state: text('state', { enum: ['pending', 'sending', 'sent', 'skipped'] }).notNull().default('pending'),
+  sentAt: timestamp('sent_at', { withTimezone: true }),
+}, (t) => [primaryKey({ columns: [t.businessId, t.key] })]);
+
+export const notificationSettings = pgTable('notification_settings', {
+  businessId: uuid('business_id').primaryKey().references(() => businesses.id),
+  telegramChatId: text('telegram_chat_id').notNull(),
+});
