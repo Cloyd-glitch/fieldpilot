@@ -1,0 +1,15 @@
+{
+  "name": "@fieldpilot/desktop",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test security.test.cjs",
+    "test:smoke": "electron smoke.cjs"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2"
+  }
+}

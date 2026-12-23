@@ -78,6 +78,8 @@ export function AppShell({
 
           <div className="flex flex-wrap items-center gap-2">
             <nav aria-label={t('nav.menu')} className="flex flex-wrap items-center gap-1">
+              {session?.role === 'owner' && <Link href="/developer"
+                className="inline-flex min-h-10 items-center rounded-[12px] px-3 py-2 text-sm font-medium text-[var(--fp-ink)]">Developer</Link>}
               {session?.role === 'owner' && (
                 <Link href="/settings/reminders" aria-current={pathname === '/settings/reminders' ? 'page' : undefined}
                   className="inline-flex min-h-10 items-center rounded-[12px] px-3 py-2 text-sm font-medium text-[var(--fp-ink)] hover:bg-[var(--fp-canvas)]">

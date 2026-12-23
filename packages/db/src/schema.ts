@@ -249,3 +249,30 @@ export const notificationSettings = pgTable('notification_settings', {
   businessId: uuid('business_id').primaryKey().references(() => businesses.id),
   telegramChatId: text('telegram_chat_id').notNull(),
 });
+
+export const apiKeys = pgTable('api_keys', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  businessId: uuid('business_id').notNull().references(() => businesses.id),
+  name: text('name').notNull(),
+  keyHash: text('key_hash').notNull().unique(),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  windowStart: integer('window_start').notNull().default(0),
+  requestCount: integer('request_count').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const webhookSubscriptions = pgTable('webhook_subscriptions', {
+  businessId: uuid('business_id').primaryKey().references(() => businesses.id),
+  url: text('url').notNull(),
+  encryptedSecret: text('encrypted_secret').notNull(),
+});
+export const webhookDeliveries = pgTable('webhook_deliveries', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  businessId: uuid('business_id').notNull().references(() => businesses.id),
+  url: text('url').notNull(),
+  encryptedSecret: text('encrypted_secret').notNull(),
+  payload: text('payload').notNull(),
+  attempts: integer('attempts').notNull().default(0),
+  state: text('state', { enum: ['pending', 'sent', 'failed'] }).notNull().default('pending'),
+  nextAttempt: timestamp('next_attempt', { withTimezone: true }).notNull().defaultNow(),
+});

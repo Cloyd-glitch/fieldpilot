@@ -14,6 +14,7 @@ The full phase plan and checkpoints are in [the build guide](docs/FieldPilot_Bui
 - **Service price list** lets an owner set a peso price per unit. Draft estimates use this list and the unit count. An estimate is not an invoice.
 - **Quotes and invoices** lets owners and dispatchers prepare line items, apply a discount and track document status. Payment status comes from a verified test webhook.
 - **Reminders** shows scheduled delivery records and lets an owner save a Telegram chat ID.
+- **Developer** manages API keys, webhook destinations and example payloads. See the [Phase 8 checklist](docs/phase-8-checklist.md) and [SDK guide](packages/sdk/README.md).
 - **Tracking page branding** lets an owner choose a logo URL and accent. Copy a tracking link from a booking to view its customer page.
 - **Styleguide** shows the shared components and design tokens.
 
@@ -188,6 +189,8 @@ Press Ctrl+C, enter the ID in Reminders, and set `NOTIFICATIONS_MODE=telegram` a
 For checkpoint commands and the separate Redis restart test, see [the Phase 7 checklist](docs/phase-7-checklist.md).
 
 ## Project layout
+
+Phase 8 adds database migrations for API keys and outgoing webhooks. Back up your database before migrating, following the backup procedure above. The desktop console requires the Electron runtime and the local web app. Run `pnpm --filter @fieldpilot/desktop start` after starting the API and web app.
 
 - apps/api contains the authenticated API and AI providers.
 - apps/web contains the owner, dispatcher and customer screens.
