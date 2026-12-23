@@ -6,5 +6,6 @@ import { UploadsController } from './uploads.controller.js';
 @Module({
   controllers: [BookingsController, UploadsController],
   providers: [BookingsService],
+  exports: [BookingsService],
 })
 export class BookingsModule {}

@@ -11,6 +11,7 @@ import { LiveModule } from './live/live.module.js';
 import { AiModule } from './ai/ai.module.js';
 import { FinanceModule } from './finance/finance.module.js';
 import { JobsModule } from './notifications/jobs.module.js';
+import { PublicApiModule } from './public-api/public-api.module.js';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { JobsModule } from './notifications/jobs.module.js';
     AiModule,
     FinanceModule,
     JobsModule,
+    PublicApiModule,
   ],
   controllers: [AppController],
   providers: [AppService],
