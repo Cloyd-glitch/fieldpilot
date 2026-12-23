@@ -57,5 +57,12 @@ jobs:
         run: pnpm --filter web test:e2e
       - name: Install Electron runtime
         run: pnpm --filter @fieldpilot/desktop exec install-electron
+      - name: Configure Electron sandbox on the temporary runner
+        run: |
+          electron_path=$(pnpm --filter @fieldpilot/desktop exec node -p "require('electron')")
+          sandbox="$(dirname "$electron_path")/chrome-sandbox"
+          test -f "$sandbox"
+          sudo chown root:root "$sandbox"
+          sudo chmod 4755 "$sandbox"
       - name: Run desktop security and PDF smoke test
         run: xvfb-run -a pnpm --filter @fieldpilot/desktop test:smoke

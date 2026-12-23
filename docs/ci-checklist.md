@@ -38,4 +38,6 @@ pnpm --filter @fieldpilot/desktop test:smoke
 
 Stop any existing local web and API servers before browser tests so they cannot use your everyday database. Desktop smoke needs a graphical session. Linux CI uses a virtual display. Keep AI, payments, notifications and webhooks in mock or disabled mode for local checks.
 
+The temporary Linux runner sets the ownership and permissions required by Electron's bundled sandbox helper. This step runs only in CI. Local Linux installations may need their own sandbox setup.
+
 The repository scanner checks common credential formats and sensitive filenames. It cannot prove that history has no secrets. Review dependency findings with `pnpm audit` and rotate any credential that was ever committed. Section 10's restore, fresh-clone and final manual checks remain separate. Earlier pending checkpoints remain pending until verified.
