@@ -1,4 +1,7 @@
 import {
+  randomUUID,
+} from 'node:crypto';
+import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
@@ -13,6 +16,8 @@ import {
   bookings,
   customers,
   processedMutations,
+  webhookDeliveries,
+  webhookSubscriptions,
   VersionConflict,
   withTenant,
 } from '@fieldpilot/db';
@@ -158,8 +163,8 @@ export class BookingsService {
 
   async create(businessId: string, input: CreateBooking) {
     try {
-      const [created] = await withTenant(businessId, (tx) =>
-        tx
+      const created = await withTenant(businessId, async (tx) => {
+        const [booking] = await tx
           .insert(bookings)
           .values({
             businessId,
@@ -172,8 +177,20 @@ export class BookingsService {
             units: input.units,
             serviceAddress: input.serviceAddress,
           })
-          .returning(),
-      );
+          .returning();
+        const [subscription] = await tx.select().from(webhookSubscriptions)
+          .where(eq(webhookSubscriptions.businessId, businessId));
+        if (subscription) {
+          const eventId = randomUUID();
+          await tx.insert(webhookDeliveries).values({
+            id: eventId, businessId, url: subscription.url, encryptedSecret: subscription.encryptedSecret,
+            payload: JSON.stringify({ id: eventId, type: 'booking.created', data: {
+              id: booking.id, status: booking.status, startsAt: booking.startsAt, endsAt: booking.endsAt,
+            } }),
+          });
+        }
+        return booking;
+      });
       return created;
     } catch (error) {
       const code = getPgErrorCode(error);
