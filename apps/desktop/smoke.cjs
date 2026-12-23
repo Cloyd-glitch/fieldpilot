@@ -13,7 +13,7 @@ app.whenReady().then(async () => {
     assert.equal(await win.webContents.executeJavaScript('typeof require'), 'undefined');
     assert.equal(await win.webContents.executeJavaScript('typeof process'), 'undefined');
     assert.match(await win.webContents.executeJavaScript('document.body.innerText'), /225\.90/);
-    const pdf = await win.webContents.printToPDF();
+    const pdf = await win.webContents.printToPDF({ printBackground: true });
     assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
     assert.ok(pdf.length > 100);
     console.log('P8-4 and PDF generation smoke checks passed.');
