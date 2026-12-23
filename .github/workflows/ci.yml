@@ -1,8 +1,11 @@
 name: ci
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     services:
       postgres:
         image: postgres:18
@@ -13,21 +16,53 @@ jobs:
       redis:
         image: redis:8
         ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
     env:
       DATABASE_URL_OWNER: postgres://postgres:owner_dev_pw@localhost:5432/fieldpilot
       DATABASE_URL: postgres://fieldpilot_app:app_dev_pw@localhost:5432/fieldpilot
       REDIS_URL: redis://localhost:6379
       AI_PROVIDER: mock
+      PAYMENTS_MODE: mock
+      NOTIFICATIONS_MODE: mock
+      JOBS_ENABLED: 'false'
+      WEBHOOKS_ENABLED: 'false'
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - run: psql "$DATABASE_URL_OWNER" -v ON_ERROR_STOP=1 -f infra/init.sql
-      - run: pnpm --filter @fieldpilot/db migrate
-      - run: pnpm -r build
-      - run: pnpm -r test
-      - run: pnpm --filter web tokens:check
-      - run: pnpm --filter web exec playwright install --with-deps chromium
-      - run: pnpm --filter web test:e2e
+      - name: Check tracked files and Git history
+        run: |
+          node --test scripts/repository-safety.test.mjs
+          node scripts/repository-safety.mjs --history
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Initialize isolated CI database
+        run: |
+          psql "$DATABASE_URL_OWNER" -v ON_ERROR_STOP=1 -f infra/init.sql
+          pnpm --filter @fieldpilot/db migrate
+      - name: Build all packages
+        run: pnpm -r build
+      - name: Run all package tests
+        run: pnpm -r test
+      - name: Evaluate offline AI provider
+        run: pnpm evaluate:ai:offline
+      - name: Check design tokens
+        run: pnpm --filter web tokens:check
+      - name: Install Chromium
+        run: pnpm --filter web exec playwright install --with-deps chromium
+      - name: Run browser tests
+        run: pnpm --filter web test:e2e
+      - name: Install Electron runtime
+        run: pnpm --filter @fieldpilot/desktop exec install-electron
+      - name: Configure Electron sandbox on the temporary runner
+        run: |
+          electron_path=$(pnpm --filter @fieldpilot/desktop exec node -p "require('electron')")
+          sandbox="$(dirname "$electron_path")/chrome-sandbox"
+          test -f "$sandbox"
+          sudo chown root:root "$sandbox"
+          sudo chmod 4755 "$sandbox"
+      - name: Run desktop security and PDF smoke test
+        run: xvfb-run -a pnpm --filter @fieldpilot/desktop test:smoke

@@ -1,6 +1,7 @@
 const { app, BrowserWindow, dialog, ipcMain, Menu } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
+const windowSecurity = require('./window-security.cjs');
 
 const origin = 'http://localhost:3000';
 const receipt = /^\/finance\/receipt\/[0-9a-f-]{36}$/i;
@@ -10,8 +11,7 @@ function allowed(raw) {
 app.whenReady().then(() => {
   const win = new BrowserWindow({
     width: 1200, height: 800, backgroundColor: '#0f141b',
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true,
-      nodeIntegration: false, sandbox: true, webSecurity: true },
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), ...windowSecurity },
   });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('did-finish-load', () => {
