@@ -1,0 +1,10 @@
+{
+  "name": "@fieldpilot/cli",
+  "version": "1.0.0",
+  "type": "module",
+  "bin": { "fieldpilot": "./dist/cli.js" },
+  "files": ["dist"],
+  "scripts": { "build": "tsc -p .", "test": "vitest run" },
+  "dependencies": { "@fieldpilot/sdk": "workspace:*" },
+  "devDependencies": { "typescript": "~6.0.3", "vitest": "^5.1.2", "@types/node": "^26.6.12" }
+}
