@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { FinanceLine, financeTotal, formatCentavos, parsePesoAmount, t } from '@fieldpilot/shared';
 import { AppShell } from '@/components/AppShell';
 import { FinanceStatus } from '@/components/FinanceStatus';
@@ -115,6 +116,8 @@ export default function FinancePage() {
         {doc.dueDate && <p className="text-sm">{t('finance.due')} · {doc.dueDate}</p>}
         <p className="font-semibold tabular-nums">{t('finance.total')} · {formatCentavos(doc.totalCentavos)}</p>
         <div className="flex flex-wrap gap-2">
+          {doc.kind === 'invoice' && doc.status === 'paid' &&
+            <Link className="underline" href={'/finance/receipt/' + doc.id}>View receipt</Link>}
           {doc.status === 'draft' && <Button variant="secondary" onClick={() => void action(doc.id, 'sent')}>{t('finance.sent')}</Button>}
           {doc.status === 'sent' && doc.kind === 'invoice' && <Button variant="secondary" onClick={() => void action(doc.id, doc.totalCentavos ? 'payment' : 'paid')}>
             {t(doc.totalCentavos ? 'finance.payment' : 'finance.paid')}</Button>}

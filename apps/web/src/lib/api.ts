@@ -180,6 +180,13 @@ export const notificationsApi = {
   jobs: () => apiFetch<{ key: string; kind: 'reminder' | 'overdue'; dueAt: string; state: string }[]>('/notification-settings/jobs'),
 };
 
+export const developerApi = {
+  keys: () => apiFetch<{ id: string; name: string; revokedAt: string | null }[]>('/api-keys'),
+  create: (name: string) => apiFetch<{ id: string; key: string }>('/api-keys', { method: 'POST', body: JSON.stringify({ name }) }),
+  revoke: (id: string) => apiFetch<{ ok: boolean }>('/api-keys/' + id + '/revoke', { method: 'POST' }),
+  webhook: (url: string) => apiFetch<{ secret: string }>('/api-keys/webhook', { method: 'PUT', body: JSON.stringify({ url }) }),
+};
+
 export const bookingsApi = {
   issueTracking: (id: string) => apiFetch<{ token: string }>(`/bookings/${id}/tracking`, { method: 'POST' }),
   list: () => apiFetch<BookingRecord[]>('/bookings'),
