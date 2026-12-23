@@ -5,6 +5,7 @@ FieldPilot is a learning project for small aircon cleaning and repair businesses
 The project uses TypeScript, Node.js, NestJS, Next.js, Expo, PostgreSQL and Redis. Use made-up data only. The default AI provider is an offline mock and makes no external AI calls.
 
 The full phase plan and checkpoints are in [the build guide](docs/FieldPilot_Build_Guide.pdf).
+Automatic checks and local verification are described in the [CI checklist](docs/ci-checklist.md). Open the repository's Actions tab to see the result for each push.
 
 ## What you can try
 
