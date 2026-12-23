@@ -4,6 +4,7 @@ import {
   t,
   type BookingStatus,
   type CreateBooking,
+  type CreateFinanceDocument,
   type CreateCustomer,
   type LoginInput,
   type Role,
@@ -149,6 +150,34 @@ export const pricesApi = {
   list: () => apiFetch<{ serviceType: ServiceType; priceCentavos: number }[]>('/service-prices'),
   save: (prices: { serviceType: ServiceType; priceCentavos: number }[]) =>
     apiFetch<{ ok: boolean }>('/service-prices', { method: 'PUT', body: JSON.stringify({ prices }) }),
+};
+
+export interface FinanceRecord {
+  id: string;
+  customerId: string;
+  kind: 'quote' | 'invoice';
+  status: 'draft' | 'sent' | 'paid' | 'void';
+  lines: string;
+  discountBps: number;
+  totalCentavos: number;
+  dueDate: string | null;
+  paymentIntentId: string | null;
+}
+
+export const financeApi = {
+  list: () => apiFetch<FinanceRecord[]>('/finance'),
+  create: (body: CreateFinanceDocument) => apiFetch<FinanceRecord>('/finance', { method: 'POST', body: JSON.stringify(body) }),
+  transition: (id: string, status: 'sent' | 'void' | 'paid') =>
+    apiFetch<FinanceRecord>('/finance/' + id, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  testPayment: (id: string) => apiFetch<{ paymentIntentId: string }>('/finance/' + id + '/test-payment', { method: 'POST' }),
+};
+
+export const notificationsApi = {
+  settings: () => apiFetch<{ telegramChatId: string | null }>('/notification-settings'),
+  save: (telegramChatId: string) => apiFetch<{ ok: boolean }>('/notification-settings', {
+    method: 'PUT', body: JSON.stringify({ telegramChatId }),
+  }),
+  jobs: () => apiFetch<{ key: string; kind: 'reminder' | 'overdue'; dueAt: string; state: string }[]>('/notification-settings/jobs'),
 };
 
 export const bookingsApi = {

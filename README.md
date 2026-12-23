@@ -12,6 +12,8 @@ The full phase plan and checkpoints are in [the build guide](docs/FieldPilot_Bui
 - **Customers** lets you add a customer before booking.
 - **Chat to booking** extracts a draft from a made-up message. Review and edit the fields, choose a customer and end time, then approve to save. Discard leaves bookings unchanged.
 - **Service price list** lets an owner set a peso price per unit. Draft estimates use this list and the unit count. An estimate is not an invoice.
+- **Quotes and invoices** lets owners and dispatchers prepare line items, apply a discount and track document status. Payment status comes from a verified test webhook.
+- **Reminders** shows scheduled delivery records and lets an owner save a Telegram chat ID.
 - **Tracking page branding** lets an owner choose a logo URL and accent. Copy a tracking link from a booking to view its customer page.
 - **Styleguide** shows the shared components and design tokens.
 
@@ -98,6 +100,8 @@ Useful pages
 - [Bookings](http://localhost:3000/bookings)
 - [Chat to booking](http://localhost:3000/assistant)
 - [Styleguide](http://localhost:3000/styleguide)
+- [Quotes and invoices](http://localhost:3000/finance)
+- [Reminders](http://localhost:3000/settings/reminders)
 - [API](http://localhost:3001)
 
 To stop, press Ctrl+C in each terminal. You may also run docker compose stop from the project folder. Avoid docker compose down -v because it removes volumes.
@@ -141,6 +145,47 @@ node --env-file=.env apps/api/scripts/evaluate-ai.mjs --gemini
 ~~~
 
 P6-2 requires a real-model evaluation and remains open until that report is reviewed. Offline mock results cannot establish real-model accuracy. No paid service is required for the normal workflow.
+
+## Phase 7 money and reminders
+
+The default payment and notification modes are local mocks. No payment or Telegram request is made in these modes. Set `JOBS_ENABLED=true` in your private `.env` and restart the API to run the Redis worker. Open Reminders to see its delivery records. The worker reconciles pending jobs after restart and checks the booking version before delivery.
+
+The free plan allows 10 technicians and 100 AI attempts per month. The server also respects the lower `AI_MONTHLY_LIMIT` setting. Only an administrator with database access can change plan assignments in this learning project.
+
+### Updating an existing demo database
+
+New migrations add finance and reminder tables and a free plan. Back up your database before applying them. The examples below use `fieldpilot_demo`. Replace that name with your actual database name.
+
+~~~powershell
+$dbContainer = docker compose ps -q db
+docker compose exec -T db pg_dump -U postgres -Fc -d fieldpilot_demo --file=/tmp/fieldpilot_demo_before_phase7.dump
+if ($LASTEXITCODE -ne 0) { throw "Backup failed." }
+docker cp "${dbContainer}:/tmp/fieldpilot_demo_before_phase7.dump" .\fieldpilot_demo_before_phase7.dump
+if ($LASTEXITCODE -ne 0) { throw "Copy failed." }
+~~~
+
+Keep the backup private. After reviewing the migration, select the existing database explicitly and run it.
+
+~~~powershell
+$env:DATABASE_URL_OWNER = node --env-file=.env -p "new URL('/fieldpilot_demo', process.env.DATABASE_URL_OWNER).href"
+$env:DATABASE_URL = node --env-file=.env -p "new URL('/fieldpilot_demo', process.env.DATABASE_URL).href"
+pnpm --filter @fieldpilot/db migrate
+pnpm -r build
+~~~
+
+### Optional external test integrations
+
+Stripe is restricted to test keys. To use it, set `PAYMENTS_MODE=stripe_test`, `STRIPE_TEST_SECRET_KEY` and the endpoint's `STRIPE_WEBHOOK_SECRET` privately. Configure a Stripe test webhook for `payment_intent.succeeded` pointing to `/webhooks/stripe` using a local forwarding tool. The endpoint verifies the raw body signature, invoice reference, amount and currency. Redirects never mark invoices paid. Creating a test intent does not complete a payment. See [Stripe's webhook guidance](https://docs.stripe.com/webhooks).
+
+For Telegram, obtain a bot token from BotFather and put `TELEGRAM_BOT_TOKEN` in your private `.env`. Send your bot a made-up message, then explicitly run this polling command to find the chat ID.
+
+~~~powershell
+node --env-file=.env apps/api/scripts/telegram-poll.mjs
+~~~
+
+Press Ctrl+C, enter the ID in Reminders, and set `NOTIFICATIONS_MODE=telegram` and `JOBS_ENABLED=true` before restarting the API. This sends messages to Telegram. If a send is interrupted, its record remains in Sending for review because retrying could duplicate a message. Keep tokens out of Git.
+
+For checkpoint commands and the separate Redis restart test, see [the Phase 7 checklist](docs/phase-7-checklist.md).
 
 ## Project layout
 
