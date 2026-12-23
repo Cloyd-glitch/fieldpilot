@@ -6,6 +6,9 @@
   "scripts": {
     "build": "pnpm -r build",
     "test": "pnpm -r test",
+    "check:repository": "node scripts/repository-safety.mjs --history",
+    "test:repository": "node --test scripts/repository-safety.test.mjs",
+    "evaluate:ai:offline": "node apps/api/scripts/evaluate-ai.mjs",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "docker:ps": "docker compose ps"
