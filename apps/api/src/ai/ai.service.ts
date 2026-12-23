@@ -1,7 +1,7 @@
 import { HttpException, HttpStatus, Inject, Injectable, ServiceUnavailableException } from '@nestjs/common';
-import { aiUsage, withTenant } from '@fieldpilot/db';
+import { aiUsage, businesses, plans, withTenant } from '@fieldpilot/db';
 import { BookingDraft, formatDateKey } from '@fieldpilot/shared';
-import { lt, sql } from 'drizzle-orm';
+import { eq, lt, sql } from 'drizzle-orm';
 import { AI_PROVIDER, type AiProvider } from './ai-provider.js';
 
 @Injectable()
@@ -11,12 +11,16 @@ export class AiService {
   async extract(businessId: string, timeZone: string, message: string) {
     const now = new Date();
     const month = formatDateKey(now, timeZone).slice(0, 7);
-    const limit = Number(process.env.AI_MONTHLY_LIMIT ?? 100);
-    if (!Number.isSafeInteger(limit) || limit < 1) {
+    const configuredLimit = Number(process.env.AI_MONTHLY_LIMIT ?? 100);
+    if (!Number.isSafeInteger(configuredLimit) || configuredLimit < 1) {
       throw new ServiceUnavailableException('AI limit is not configured');
     }
     // Count attempts before calling the provider. The conditional upsert is atomic.
     const accepted = await withTenant(businessId, async (tx) => {
+      const [plan] = await tx.select({ limit: plans.monthlyAiLimit }).from(businesses)
+        .innerJoin(plans, eq(businesses.planId, plans.id)).where(eq(businesses.id, businessId));
+      const limit = Math.min(configuredLimit, plan?.limit ?? 0);
+      if (limit < 1) return false;
       const rows = await tx.insert(aiUsage).values({ businessId, month, count: 1 })
         .onConflictDoUpdate({
           target: [aiUsage.businessId, aiUsage.month],

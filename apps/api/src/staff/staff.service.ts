@@ -1,7 +1,8 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { eq } from 'drizzle-orm';
-import { db, memberships, users } from '@fieldpilot/db';
+import { businesses, db, memberships, plans, users } from '@fieldpilot/db';
+import { and, count } from 'drizzle-orm';
 import type { CreateStaffInput } from '@fieldpilot/shared';
 import { getPgErrorCode } from '../db/pg-error.util.js';
 
@@ -25,6 +26,18 @@ export class StaffService {
 
     try {
       return await db.transaction(async (tx) => {
+        // Serialize additions for this business so simultaneous requests cannot exceed the limit.
+        const [business] = await tx.select({ planId: businesses.planId }).from(businesses)
+          .where(eq(businesses.id, businessId)).for('update');
+        if (!business) throw new NotFoundException('Business not found');
+        if (input.role === 'technician') {
+          const [plan] = await tx.select().from(plans).where(eq(plans.id, business.planId));
+          const [usage] = await tx.select({ count: count() }).from(memberships)
+            .where(and(eq(memberships.businessId, businessId), eq(memberships.role, 'technician')));
+          if (!plan || usage.count >= plan.technicianLimit) {
+            throw new ConflictException('Technician limit reached for this plan');
+          }
+        }
         const [user] = await tx
           .insert(users)
           .values({ email, passwordHash })
